@@ -4,8 +4,12 @@ const $ = id => document.getElementById(id);
 const state = { bots: [], conversations: new Map(), status: {}, task: null, file: null, voice: null };
 
 async function api(path, body) {
-  const response = await fetch('/api/' + path, body === undefined ? {} : {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  const headers = {};
+  if (window.__TONY_WORKSPACE_SESSION) headers['X-Tony-Workspace-Session'] = window.__TONY_WORKSPACE_SESSION;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const response = await fetch('/api/' + path, {
+    headers,
+    ...(body !== undefined && { method: 'POST', body: JSON.stringify(body) })
   });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error);

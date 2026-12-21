@@ -1,4 +1,4 @@
-export function openBotClient({ url, organization = 'default', key, installToken }) {
+export function openBotClient({ url, organization = 'default', key, installToken, transport }) {
   const endpoint = url && new URL(url);
   if (endpoint && (!['https:', 'http:'].includes(endpoint.protocol) || endpoint.username || endpoint.password)) {
     throw new Error('Use an HTTP or HTTPS OpenBot URL without credentials.');
@@ -6,16 +6,16 @@ export function openBotClient({ url, organization = 'default', key, installToken
   if (installToken && (endpoint?.protocol !== 'http:' || endpoint.hostname !== '127.0.0.1')) {
     throw new Error('OpenBot install authentication requires a loopback OpenBot URL.');
   }
-  const configured = Boolean(endpoint && (key || installToken));
+  const configured = Boolean(transport || (endpoint && (key || installToken)));
 
   async function request(path, method = 'GET', body) {
     if (!configured) throw Object.assign(new Error('Configure OpenBot to use this feature.'), { status: 503 });
     let response;
     try {
-      response = await fetch(new URL('/api/v2/organizations/' + encodeURIComponent(organization) + path, endpoint), {
+      response = await (transport || fetch)(new URL('/api/v2/organizations/' + encodeURIComponent(organization) + path, endpoint || 'http://server:3001'), {
         method,
         headers: {
-          ...(installToken ? { 'X-OpenBot-Install-Token': installToken } : { Authorization: 'Bearer ' + key }),
+          ...(installToken ? { 'X-OpenBot-Install-Token': installToken } : { ...(key && { Authorization: 'Bearer ' + key }) }),
           ...(body && { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() })
         },
         body: body && JSON.stringify(body),

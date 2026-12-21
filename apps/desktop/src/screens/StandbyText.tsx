@@ -1,0 +1,4 @@
+// Generated from the approved reference by scripts/migrate-design.mjs.
+import { Fragment } from 'react';
+import { css, type Bindings, type Binding } from '../styles/bindings';
+export function StandbyText({v}:{v:Bindings}) { return <><div style={css(`position:absolute;left:0;right:0;top:calc(44% + min(25vh,240px) + 36px);text-align:center;opacity:${v.sbOp};transition:opacity .6s;pointer-events:${v.sbPE};z-index:3`)}><div style={css(`font:600 20px Orbitron;letter-spacing:.5em;padding-left:.5em`)}>{`TONY`}</div><div style={css(`font:13px Inter;color:#94AFC5;margin-top:14px`)}>{`Standing by.`}</div><div style={css(`font:11px JetBrains Mono;color:#647E96;margin-top:4px;letter-spacing:.08em`)}>{`Say Hey, Tony.`}</div><button onClick={v.wake} style={css(`margin-top:22px;background:none;border:1px solid #1B344A;color:#94AFC5;font:11px JetBrains Mono;letter-spacing:.1em;padding:9px 16px;border-radius:2px`)} className="tony-hover-0">{`ACTIVATE TONY`}</button></div></>; }

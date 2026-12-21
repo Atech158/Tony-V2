@@ -1,0 +1,46 @@
+import {test,expect} from '@playwright/test';
+import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
+test('read-only commands run automatically; write approval, denial, output and durable dismissal work',async({page})=>{
+ const directory=mkdtempSync(join(tmpdir(),'tony-terminal-ui-'));
+ await page.request.post('/rpc',{data:{action:'settings',params:{initialized:true,start_standby:false,microphone_allowed:false,wakeword_enabled:false,terminal_enabled:false,terminal_directory:directory}}});
+ await page.goto('/');
+ await page.getByRole('button',{name:'Settings',exact:true}).click();
+ await page.getByRole('button',{name:'Terminal',exact:true}).click();
+ const access=page.getByText('Allow terminal requests',{exact:true}).locator('..').locator('..').getByRole('button');
+ await access.click();
+ const propose=async(write=true)=>{
+  await page.getByRole('button',{name:'NEW COMMAND',exact:true}).click();
+  await page.getByLabel('Executable and arguments',{exact:true}).fill('/bin/echo "terminal verified"');
+  if(write)await page.getByRole('combobox',{name:'File access',exact:true}).selectOption('write');
+  await page.getByRole('button',{name:'SAVE',exact:true}).click();
+  if(write)await expect(page.getByRole('dialog',{name:'Approve terminal command'})).toBeVisible();
+ };
+ await propose(false);
+ await expect(page.getByLabel('Terminal output',{exact:true})).toHaveText('terminal verified\n');
+ await expect(page.getByRole('dialog',{name:'Approve terminal command'})).toHaveCount(0);
+ await page.getByRole('button',{name:'CLOSE',exact:true}).click();
+ await page.reload();
+ await page.getByRole('button',{name:'Settings',exact:true}).click();
+ await page.getByRole('button',{name:'Terminal',exact:true}).click();
+ await expect(page.getByRole('region',{name:'Terminal result'})).toHaveCount(0);
+ await propose();
+ await expect(page.getByRole('button',{name:'DENY',exact:true})).toBeFocused();
+ let snapshot=await (await page.request.post('/rpc',{data:{action:'snapshot'}})).json();
+ expect(snapshot.data.terminal_requests[0].status).toBe('awaiting_approval');
+ expect(snapshot.data.terminal_requests[0].output).toBe('');
+ await page.getByRole('button',{name:'DENY',exact:true}).click();
+ await expect(page.getByText('TERMINAL · DENIED',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'CLOSE',exact:true}).click();
+ await propose();
+ await page.screenshot({path:'docs/screenshots/terminal-command-approval.png'});
+ await page.getByRole('button',{name:'APPROVE AND RUN',exact:true}).click();
+ await expect(page.getByLabel('Terminal output',{exact:true})).toHaveText('terminal verified\n');
+ await expect(page.getByText('Exit code: 0',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'CLOSE',exact:true}).click();
+ await access.click();
+ snapshot=await (await page.request.post('/rpc',{data:{action:'snapshot'}})).json();
+ expect(snapshot.data.settings.terminal_enabled).toBe(false);
+});

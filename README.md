@@ -1,58 +1,37 @@
-# Jarvis for Tony-V2
+# TONY V2
 
-Jarvis runs as one local workspace. Its launcher starts the pinned OpenBot backend, opens the native Open Skydive client, and starts Jarvis once both service interfaces are ready. The dashboard binds to loopback.
+TONY V2 brings the original [TONY desktop interface](https://github.com/Atech158/TONY), including its voice-driven core and waveform, into the macOS app with Bots, browser tasks, routines, file history, and Mac computer use. Open **Workspace** from the TONY window to use those tools.
 
-## First launch on your Mac
+## First launch
 
-Install Node 24, [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/), and [Open Skydive](https://github.com/Anil-matcha/open-skydive/releases) with a bundled Python runtime and MCP HTTP support. Complete Open Skydive’s onboarding once, including model selection and macOS permissions. Jarvis finds the app in `/Applications` or `~/Applications`; set `OPENSKYDIVE_APP` only for a custom location.
+- Install the TONY V2 release on an Apple silicon Mac running macOS 14 or later. Open TONY and finish the regular Gemini voice setup.
+- Open **Workspace** and enter a CopilotKit Intelligence project runtime key. TONY stores this key in macOS Keychain and reuses TONY’s existing Gemini credential for the embedded engines.
+- Grant Screen Recording and Accessibility to **TONY** in macOS System Settings when prompted. Reopen Workspace after granting permission. Enable Input Monitoring for TONY if macOS asks for it to support the native stop gesture.
+- OpenBot’s published backend uses Docker. Install Docker Desktop or select a compatible local Docker context once. TONY can start Docker Desktop if its daemon is offline.
 
-Copy `.env.example` to `.env`. Enter a CopilotKit Intelligence project runtime key and your Gemini API key for Live voice. Managed Intelligence URLs are preset. For an existing self-hosted Intelligence deployment, override `INTELLIGENCE_API_URL` and `INTELLIGENCE_GATEWAY_WS_URL` with endpoints reachable from Docker. You can use OpenRouter or OpenAI for Bots by providing the corresponding provider key and choosing the model; choose a model appropriate to that provider in OpenBot when configuring a Bot. Open Skydive uses its own provider selection from onboarding.
+TONY bundles Anil Matcha’s Open Skydive planner and links its Swift desktop client into TONY’s process. The app uses an owner-only Unix socket for native computer control and retains TONY’s approval before task submission. The upstream client denies its own sensitive confirmations in this embedded mode. OpenBot runs its published backend in a private, app-managed Docker network, with an authenticated subprocess channel to TONY. OpenBot containers do not publish host ports. There are no user-configured OpenBot or Open Skydive API URLs, service ports, or local connection tokens. The Workspace is an app window served by a private loopback UI with a per-launch session credential.
+
+OpenBot’s stored Bots and routines live in its Docker volumes. Scheduled work runs while Workspace’s managed backend is up. Quitting TONY stops its Workspace engine stack. Open TONY again to resume. Existing TONY installations keep their separate data and update channel.
+
+## Development
+
+Use Node 24, Python 3.12, Rust, and the Xcode toolchain on macOS.
 
 ```sh
+npm ci
+python3 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements-lock.txt
 npm start
 ```
 
-Open [Jarvis](http://127.0.0.1:3000). The first run fetches OpenBot’s pinned source release and pulls or builds its containers. Later launches reuse that checkout and the same OpenBot volumes. Jarvis chooses backend ports, generates the OpenBot install credential and the Open Skydive MCP token, and connects the services internally. OpenBot’s backend serves its API directly without requiring its separate frontend development server.
+`npm start` builds the embedded Mac engine on the first launch. `npm run dev` starts the original frontend with its Python backend for browser-based UI development. `npm run workspace:dev` runs the Workspace preview independently. For optional developer settings, copy `.env.example` to `.env`. Set `JARVIS_PROJECT_ROOT` only if you want Workspace file editing and undo against that specific folder. Journals contain before-and-after file contents.
 
-Stop Jarvis with Ctrl+C. The launcher stops its MCP subprocess and OpenBot Compose project. Bot routines run while the OpenBot backend is up. The macOS app remains open for its own consent, settings and emergency-stop controls. OpenBot data remains in the Docker volumes. If a forced termination leaves `.jarvis/runtime/launch.lock`, check that no Jarvis launcher is running before removing that lock directory.
+## Signed releases
 
-## Use the workspace
+The GitHub release workflow builds and publishes an Apple silicon DMG and a signed update feed when a matching version tag is pushed or the workflow is dispatched. Configure `TAURI_SIGNING_PRIVATE_KEY` in the repository’s `release` environment with the private key matching the checked-in Tauri updater public key. To use a new dedicated signing key, replace both checked-in public key copies and configure the matching private key before publishing the first V2 build.
 
-- **Bots and browser tasks** go through OpenBot. Create Bots and routines in Jarvis and use the OpenBot task composer for browser work.
-- **Mac tasks** can be typed or requested through Gemini Live. Jarvis shows the exact proposal and requires **Approve once**. Open Skydive runs with its existing Background-mode controls and step checks. Its selected provider may process screen data. **Stop Mac worker** stops the work in the shared Open Skydive session.
-- **Project files** are optional. Set `JARVIS_PROJECT_ROOT` to an approved folder. Jarvis records before-and-after text under `.jarvis/history` and refuses to undo an edit over a newer version. The journal contains full file contents and is ignored by Git.
+Installed apps check the Tony-V2 feed at startup and periodically. The app offers to install and restart only after verifying the signed release. For a private repository, add a repository-scoped, read-only GitHub token in TONY’s update settings. Apple Developer ID signing and notarization are separate from the updater signature. Set the release environment’s `APPLE_SIGNING_IDENTITY` variable and Developer ID certificate secrets for a stable macOS signing identity across releases. Without a Developer ID the build uses ad-hoc app signing, and macOS may require renewed consent after an update. The workflow also accepts the Apple notarization credentials used by Tauri.
 
-For UI development, `npm run dev` starts the dashboard by itself. Existing manual setups can still set `OPENBOT_URL`, `OPENBOT_ORG`, `OPENBOT_API_KEY`, `OPENSKYDIVE_MCP_URL`, and `OPENSKYDIVE_MCP_TOKEN` in that mode.
+## Screen timing
 
-## Development and checks
-
-```sh
-npm run check
-npm test
-docker build -t jarvis-dev .
-docker run --rm -it -v "$PWD:/work:ro" jarvis-dev
-```
-
-The development image includes Node, NVM, Python, Git, and build tools. The example mounts the checkout read-only. Use an isolated writable copy inside the development container when running commands that change files.
-
-## Screen-analysis benchmark
-
-Create a manifest of screenshots with reference answers. Use PNG or JPEG files and answers such as an exact control label.
-
-```json
-[
-  { "image": "screens/export.png", "question": "What is the label of the button that exports this report?", "answer": "Export" }
-]
-```
-
-With both model keys in `.env`, run:
-
-```sh
-node --env-file=.env scripts/vision-benchmark.js screens.json
-```
-
-The runner sends the same prompts and files to Flash-Lite and GPT-5.4 mini, alternating which provider goes first. It reports median and p95 end-to-end latency, correct answers within two seconds, and errors. Use representative native dialogs, dense pages, and canvas screens. Select images you can send to both APIs. Use the counts alongside p95 because fast errors and fast wrong answers also contribute latency samples. The runner currently measures single requests and exact text answers.
-
-## Prototype boundary
-
-The dashboard and file journal are available locally. Live OpenBot and Gemini require configured services. The integrated launch, Open Skydive input and Gemini Live tool calls need end-to-end verification on a Mac. Remaining work includes live browser takeover in Jarvis, offline voice and Bot fallback, OpenRouter routing, screen grounding benchmarks, and the shared Mac command broker.
+`node --env-file=.env scripts/vision-benchmark.js screens.json` runs the paired Flash-Lite and GPT‑5.4 mini benchmark with both provider keys configured. Each manifest entry supplies a PNG or JPEG path as `image`, a `question`, and the expected `answer`. The CLI reports latency and correct responses within two seconds. Native TCC behavior, action timing, and update installation still require verification on a real Mac.

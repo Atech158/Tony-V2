@@ -1,0 +1,33 @@
+name: Check TONY macOS integration
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/desktop/**'
+      - 'mac/skydive/**'
+      - 'scripts/prepare-skydive.mjs'
+      - 'scripts/launch.js'
+      - 'src/**'
+      - 'package*.json'
+      - '.github/workflows/macos-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - run: npm run build && npm test && npm run test:workspace
+      - name: Compile the embedded Swift client
+        run: node scripts/prepare-skydive.mjs --native-only
+      - name: Check the Tauri shell
+        run: |
+          mkdir -p apps/desktop/src-tauri/binaries/tony-backend
+          cargo check --locked --manifest-path apps/desktop/src-tauri/Cargo.toml

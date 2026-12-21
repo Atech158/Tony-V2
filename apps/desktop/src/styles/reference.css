@@ -1,0 +1,14 @@
+
+@keyframes tspin{to{transform:rotate(360deg)}}
+@keyframes tpulse{0%,100%{opacity:.4}50%{opacity:1}}
+@keyframes tfade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+body{margin:0;background:#05080D}
+a{color:#00D9FF}a:hover{color:#E1F2FF}
+button{font-family:inherit;cursor:pointer}
+input,textarea{font-family:Inter,sans-serif}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#1B344A}
+
+.tony-hover-0:hover{border-color:#009DFF;color:#E1F2FF}
+.tony-hover-1:hover{color:#E1F2FF}
+.tony-hover-2:hover{color:#00D9FF}
+.tony-hover-3:hover{border-color:#009DFF}

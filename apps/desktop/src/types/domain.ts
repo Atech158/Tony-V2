@@ -1,0 +1,15 @@
+export interface Memory {id:string;title:string;content:string;category:string;status:string;version:number;created:string;updated:string;project_id:string|null;device_id:string|null;source_conversation_id:string|null;metadata:string|Record<string,unknown>;versions?:{version:number;snapshot:string;created:string}[]}
+export interface Entry {id:string;section:string;title:string;content:string;status:string|null;created:string}
+export interface Warranty {id:string;coverage:string;provider:string|null;start_date:string|null;expiry_date:string|null;duration_months:number|null}
+export interface Entity {id:string;kind:'project'|'device';name:string;category:string;description:string;status:string;milestone:string|null;version:number;details:string|Record<string,unknown>;created:string;updated:string;entries?:Entry[];warranties?:Warranty[];aliases?:string[]}
+export interface Message {id:string;role:'user'|'assistant';content:string;created:string}
+export interface Conversation {id:string;title:string;created:string;updated:string;project_id:string|null;messages?:Message[]}
+export interface Settings {initialized:boolean;user_name:string;start_standby:boolean;language:string;mode:'Voice'|'Text';microphone:number|null;speaker:number|null;microphone_allowed:boolean;model:string;voice:string;sensitivity:number;wakeword_enabled:boolean;auto_extract:boolean;retention_days:number|null;idle_minutes:number|null;interruptions:boolean;echo_gate:boolean;reduced_motion:boolean;animation:'Full'|'Subtle';brightness:number;transcript:boolean;context_budget:number;terminal_enabled:boolean;terminal_directory:string}
+export interface TerminalRequest {id:string;argv:string[];directory:string;reason:string;status:'awaiting_approval'|'running'|'completed'|'failed'|'denied'|'cancelled'|'expired'|'timed_out';output:string;exit_code:number|null;mode:'read_only'|'write';network:boolean;workspace:string}
+export interface Snapshot {version:string;state:string;settings:Settings;categories:{id:string;name:string}[];memories:Memory[];projects:Entity[];devices:Entity[];conversations:Conversation[];sequence:number;diagnostics:Record<string,unknown>;conversation_id:string|null;terminal_requests:TerminalRequest[]}
+export interface BackendEvent {sequence:number;kind:string;data:Record<string,unknown>}
+export interface EventBatch {events:BackendEvent[];sequence:number;state:string;amplitude_in:number;amplitude_out:number;wake_score:number;wake_status?:string;wake_testing?:boolean;microphone?:MicrophoneStatus;waveform?:number[]}
+export interface AudioDevice {id:number;name:string;input:number;output:number;default_input?:boolean;virtual_input?:boolean}
+export interface MicrophoneStatus {capturing:boolean;device_name:string|null;device_id:number|null;callbacks:number;level:number;silent_for_seconds:number;virtual_input:boolean;warning:string|null;error:string|null}
+
+export interface FormField {key:string;label:string;value:string;secret?:boolean;optional?:boolean;options?:{value:string;label:string}[]}

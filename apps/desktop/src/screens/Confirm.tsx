@@ -1,0 +1,4 @@
+// Generated from the approved reference by scripts/migrate-design.mjs.
+import { Fragment } from 'react';
+import { css, type Bindings, type Binding } from '../styles/bindings';
+export function Confirm({v}:{v:Bindings}) { return <>{v.confirm ? <><div style={css(`position:absolute;inset:0;background:#05080Dcc;display:flex;align-items:center;justify-content:center;z-index:70`)}><div style={css(`width:400px;background:#0A121E;border:1px solid #FF526D;padding:24px;animation:tfade .25s`)}><div style={css(`font:600 12px Orbitron;letter-spacing:.2em;color:#FF526D`)}>{v.cfTitle}</div><div style={css(`font-size:13px;color:#94AFC5;margin:10px 0 20px`)}>{v.cfBody}</div><div style={css(`display:flex;gap:10px;justify-content:flex-end`)}><button onClick={v.cfNo} style={css(v.btnS)}>{`CANCEL`}</button><button onClick={v.cfYes} style={css(`${v.btnS};border-color:#FF526D;color:#FF526D`)}>{v.cfAct}</button></div></div></div></> : null}</>; }

@@ -1,0 +1,5 @@
+Vosk API, copyright Alpha Cephei Inc and contributors.
+Vosk small English US model 0.15: Copyright 2020 Alpha Cephei Inc.
+Both distributed under Apache License 2.0. See LICENSE-VOSK.txt.
+Sources: https://github.com/alphacep/vosk-api/tree/v0.3.42 and https://alphacephei.com/vosk/models
+Tony uses the unmodified small model for offline Hey Tony phrase detection.

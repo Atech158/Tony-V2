@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+@keyframes tspin{to{transform:rotate(360deg)}}
+@keyframes tpulse{0%,100%{opacity:.4}50%{opacity:1}}
+@keyframes tfade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+body{margin:0;background:#05080D}
+a{color:#00D9FF}a:hover{color:#E1F2FF}
+button{font-family:inherit;cursor:pointer}
+input,textarea{font-family:Inter,sans-serif}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#1B344A}
+</style>
+</helmet>
+<div style="position:relative;width:100vw;height:100vh;overflow:hidden;background:#05080D;color:#E1F2FF;font:400 14px/1.5 Inter,sans-serif;min-width:1100px;min-height:640px">
+<div style="position:absolute;inset:0;background-image:linear-gradient(#1B344A 1px,transparent 1px),linear-gradient(90deg,#1B344A 1px,transparent 1px);background-size:56px 56px;opacity:{{gridOp}};transition:opacity 1s;-webkit-mask-image:radial-gradient(circle at 50% 44%,#000 0,transparent 68%);mask-image:radial-gradient(circle at 50% 44%,#000 0,transparent 68%)"></div>
+
+<!-- CORE -->
+<div style="position:absolute;left:50%;top:{{coreTop}};width:min(50vh,480px);height:min(50vh,480px);transform:translate(-50%,-50%) scale({{coreScale}});transition:top 1s cubic-bezier(.2,.8,.2,1),transform 1s cubic-bezier(.2,.8,.2,1),opacity .6s;opacity:{{coreOp}};pointer-events:none;z-index:2">
+<div style="position:absolute;inset:-18%;background:radial-gradient(circle,{{col}}38 0,transparent 62%);opacity:{{glow}};transition:opacity .8s"></div>
+<div style="position:absolute;inset:0;transform:scale({{s1}});transition:transform 1.2s cubic-bezier(.2,.8,.2,1)"><div style="position:absolute;inset:0;animation:tspin {{d1}}s linear infinite;animation-play-state:{{play}}"><svg viewBox="-300 -300 600 600" width="100%" height="100%" style="display:block;overflow:visible" fill="none"><circle r="288" stroke="{{col}}" stroke-width="3" pathLength="360" stroke-dasharray="26 4" opacity=".85"></circle><circle r="274" stroke="{{col}}" stroke-width="9" pathLength="360" stroke-dasharray=".5 4.5" opacity=".5"></circle><circle r="262" stroke="{{col}}" stroke-width="1" opacity=".35"></circle></svg></div></div>
+<div style="position:absolute;inset:0;transform:scale({{s2}});transition:transform 1.2s cubic-bezier(.2,.8,.2,1)"><div style="position:absolute;inset:0;animation:tspin {{d2}}s linear infinite reverse;animation-play-state:{{play}}"><svg viewBox="-300 -300 600 600" width="100%" height="100%" style="display:block;overflow:visible" fill="none"><circle r="244" stroke="{{col}}" stroke-width="1.5" pathLength="360" stroke-dasharray="50 10" opacity=".7"></circle><circle r="236" stroke="{{col2}}" stroke-width="5" pathLength="360" stroke-dasharray="1 14" opacity=".6"></circle><path d="M-6 -252 L6 -252 L0 -240 Z" fill="{{col2}}"></path></svg></div></div>
+<div style="position:absolute;inset:0;transform:scale({{s3}});transition:transform 1.2s cubic-bezier(.2,.8,.2,1)"><div style="position:absolute;inset:0;animation:tspin {{d3}}s linear infinite;animation-play-state:{{play}}"><svg viewBox="-300 -300 600 600" width="100%" height="100%" style="display:block;overflow:visible" fill="none"><circle r="210" stroke="{{col}}" stroke-width="7" pathLength="360" stroke-dasharray="18 12" opacity=".3"></circle><circle r="203" stroke="{{col}}" stroke-width=".75" opacity=".6"></circle></svg></div></div>
+<div style="position:absolute;inset:0;transform:scale({{s4}});transition:transform 1.2s cubic-bezier(.2,.8,.2,1)"><div style="position:absolute;inset:0;animation:tspin {{d4}}s linear infinite;animation-play-state:{{play}}"><svg viewBox="-300 -300 600 600" width="100%" height="100%" style="display:block;overflow:visible" fill="none"><circle r="180" stroke="{{col2}}" stroke-width=".75" opacity=".5"></circle><circle cx="180" r="5" fill="{{col2}}"></circle><circle cx="-180" r="2.5" fill="{{col}}"></circle><circle cy="-180" r="2" fill="{{col}}" opacity=".6"></circle></svg></div></div>
+<div style="position:absolute;inset:0;transform:scale({{s5}});transition:transform 1.2s cubic-bezier(.2,.8,.2,1)"><div style="position:absolute;inset:0;animation:tspin {{d5}}s linear infinite reverse;animation-play-state:{{play}}"><svg viewBox="-300 -300 600 600" width="100%" height="100%" style="display:block;overflow:visible" fill="none"><circle r="148" stroke="{{col}}" stroke-width="2" pathLength="360" stroke-dasharray="80 10" opacity=".8"></circle><circle r="140" stroke="{{col}}" stroke-width="1" pathLength="360" stroke-dasharray="2 3" opacity=".5"></circle></svg></div></div>
+<div style="position:absolute;inset:0"><svg viewBox="-300 -300 600 600" width="100%" height="100%" style="display:block;overflow:visible" fill="none">
+<defs><radialGradient id="tcg"><stop offset="0" stop-color="#fff" stop-opacity="{{coreWhite}}"></stop><stop offset=".35" stop-color="{{col2}}" stop-opacity=".95"></stop><stop offset="1" stop-color="{{col}}" stop-opacity=".12"></stop></radialGradient></defs>
+<circle r="112" stroke="{{col}}" stroke-width=".75" opacity=".5"></circle>
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="0"><line x1="{{b.x1}}" y1="{{b.y1}}" x2="{{b.x2}}" y2="{{b.y2}}" stroke="{{col2}}" stroke-width="2.2" stroke-linecap="round" opacity=".85"></line></sc-for>
+<circle r="{{coreR}}" fill="url(#tcg)" style="transition:r .5s"></circle>
+</svg></div>
+<div style="position:absolute;inset:0;opacity:{{thinkOp}};transition:opacity .5s"><div style="position:absolute;inset:0;animation:tspin 1.6s linear infinite"><svg viewBox="-300 -300 600 600" width="100%" height="100%" fill="none"><circle r="70" stroke="#E1F2FF" stroke-width="2.5" pathLength="360" stroke-dasharray="40 320" stroke-linecap="round"></circle></svg></div></div>
+</div>
+
+<!-- STANDBY TEXT -->
+<div style="position:absolute;left:0;right:0;top:calc(44% + min(25vh,240px) + 36px);text-align:center;opacity:{{sbOp}};transition:opacity .6s;pointer-events:{{sbPE}};z-index:3">
+<div style="font:600 20px Orbitron;letter-spacing:.5em;padding-left:.5em">TONY</div>
+<div style="font:13px Inter;color:#94AFC5;margin-top:14px">Standing by.</div>
+<div style="font:11px JetBrains Mono;color:#647E96;margin-top:4px;letter-spacing:.08em">Say Hey, Tony.</div>
+<button onClick="{{wake}}" style="margin-top:22px;background:none;border:1px solid #1B344A;color:#94AFC5;font:11px JetBrains Mono;letter-spacing:.1em;padding:9px 16px;border-radius:2px" style-hover="border-color:#009DFF;color:#E1F2FF">SIMULATE WAKE WORD</button>
+</div>
+
+<!-- TOP BAR -->
+<div style="position:absolute;left:0;right:0;top:0;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid #0e1d2b;opacity:{{uiOp}};transform:{{topT}};transition:all .9s .35s cubic-bezier(.2,.8,.2,1);z-index:6;background:#05080Dcc">
+<div style="font:600 14px Orbitron;letter-spacing:.4em;color:#E1F2FF">TONY</div>
+<div style="display:flex;gap:26px;align-items:center;font:11px JetBrains Mono;color:#94AFC5;letter-spacing:.06em">
+<div style="display:flex;gap:8px;align-items:center"><span style="width:7px;height:7px;border-radius:50%;background:{{connCol}}"></span>{{connLabel}}</div>
+<div style="display:flex;gap:8px;align-items:center"><span style="width:7px;height:7px;background:#009DFF;transform:rotate(45deg);animation:tpulse 1s infinite;opacity:{{memPulse}}"></span>MEMORY · {{memCount}} RECORDS</div>
+</div></div>
+
+<!-- RAIL -->
+<div style="position:absolute;left:0;top:56px;bottom:0;width:64px;border-right:1px solid #0e1d2b;display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:16px;opacity:{{uiOp}};transform:{{railT}};transition:all .9s .5s cubic-bezier(.2,.8,.2,1);z-index:6;background:#05080Dcc">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="10"><button title="{{n.label}}" onClick="{{n.go}}" style="width:40px;height:40px;background:{{n.bg}};border:0;border-left:2px solid {{n.bar}};color:{{n.fg}};display:flex;align-items:center;justify-content:center;border-radius:0" style-hover="color:#E1F2FF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="{{n.d}}"></path></svg></button></sc-for>
+</div>
+
+<!-- CORE VIEW OVERLAYS -->
+<sc-if value="{{vw.core}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;left:64px;right:{{coreRight}};top:calc(44% + min(25vh,240px) + 22px);text-align:center;opacity:{{uiOp}};transition:all .9s .6s,right .5s;z-index:3">
+<div style="font:600 13px Orbitron;letter-spacing:.34em;padding-left:.34em;color:{{labelCol}}">{{stateLabel}}</div>
+<div style="font:13px Inter;color:#94AFC5;margin-top:8px;min-height:20px">{{caption}}</div>
+<svg width="320" height="28" viewBox="0 0 320 28" style="margin-top:6px"><path d="{{wave}}" stroke="{{col2}}" stroke-width="1.25" fill="none" opacity=".8"></path></svg>
+</div>
+<div style="position:absolute;left:64px;right:{{coreRight}};bottom:26px;display:flex;justify-content:center;gap:10px;opacity:{{uiOp}};transform:{{dockT}};transition:all .9s .7s cubic-bezier(.2,.8,.2,1),right .5s;z-index:5">
+<button onClick="{{toggleMute}}" style="{{dockBtn}};border-color:{{muteBd}};color:{{muteFg}}">{{muteLabel}}</button>
+<button onClick="{{interrupt}}" style="{{dockBtn}};opacity:{{intOp}}">INTERRUPT</button>
+<button onClick="{{goText}}" style="{{dockBtn}}">TEXT</button>
+<button onClick="{{toggleT}}" style="{{dockBtn}};border-color:{{trBd}}">TRANSCRIPT</button>
+<button onClick="{{sleep}}" style="{{dockBtn}}">SLEEP</button>
+</div>
+<div style="position:absolute;right:0;top:56px;bottom:0;width:380px;background:#080E17;border-left:1px solid #1B344A;transform:{{drawerT}};transition:transform .5s cubic-bezier(.2,.8,.2,1);z-index:4;display:flex;flex-direction:column">
+<div style="padding:18px 20px;border-bottom:1px solid #1B344A;display:flex;justify-content:space-between;align-items:center"><div style="font:600 11px Orbitron;letter-spacing:.24em">TRANSCRIPT</div><div style="font:10px JetBrains Mono;color:#FFB547">SIMULATED</div></div>
+<div style="flex:1;overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:16px">
+<sc-for list="{{msgs}}" as="m" hint-placeholder-count="3"><div><div style="font:10px JetBrains Mono;color:{{m.rc}};letter-spacing:.1em">{{m.who}} · {{m.time}}</div><div style="margin-top:4px;color:#E1F2FF;font-size:13px">{{m.text}}</div><sc-if value="{{m.mem}}" hint-placeholder-val="{{false}}"><div style="margin-top:6px;font:10px JetBrains Mono;color:#009DFF">◆ MEMORY SAVED · {{m.mem}}</div></sc-if></div></sc-for>
+</div></div>
+<sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}"><div style="position:absolute;right:{{toastR}};top:72px;background:#0A121E;border:1px solid #1B344A;border-left:2px solid #009DFF;padding:10px 14px;font:11px JetBrains Mono;color:#94AFC5;z-index:9;animation:tfade .4s;display:flex;gap:14px;align-items:center">{{toastText}}<button onClick="{{viewMem}}" style="background:none;border:0;color:#00D9FF;font:11px JetBrains Mono">VIEW</button></div></sc-if>
+<sc-if value="{{showErr}}" hint-placeholder-val="{{false}}"><div style="position:absolute;left:50%;bottom:90px;transform:translateX(-50%);width:420px;background:#0A121E;border:1px solid #FF526D;padding:16px 18px;z-index:8;animation:tfade .4s"><div style="font:600 11px Orbitron;letter-spacing:.2em;color:#FF526D">VOICE SESSION FAILED</div><div style="font-size:13px;color:#94AFC5;margin:8px 0 14px">The Gemini Live connection was refused (simulated). Your conversation and memory are intact. Check the credential and network, then retry.</div><div style="display:flex;gap:10px"><button onClick="{{retry}}" style="{{btnP}}">RETRY</button><button onClick="{{goDiag}}" style="{{btnS}}">OPEN DIAGNOSTICS</button></div></div></sc-if>
+<sc-if value="{{showRecon}}" hint-placeholder-val="{{false}}"><div style="position:absolute;left:50%;top:72px;transform:translateX(-50%);border:1px solid #FFB547;background:#0A121E;padding:6px 14px;font:11px JetBrains Mono;color:#FFB547;z-index:8;animation:tpulse 1.4s infinite">RECONNECTING · SESSION CONTEXT KEPT</div></sc-if>
+</sc-if>
+
+<!-- VIEW PANES -->
+<sc-if value="{{vw.text}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;left:64px;top:56px;right:0;bottom:0;background:#05080D;display:flex;flex-direction:column;animation:tfade .4s;z-index:3">
+<div style="display:flex;align-items:center;gap:16px;padding:16px 32px;border-bottom:1px solid #0e1d2b">
+<div style="font:600 13px Orbitron;letter-spacing:.24em">TEXT MODE</div>
+<input value="{{tq}}" onChange="{{setTq}}" placeholder="Search conversation" style="margin-left:auto;width:240px;background:#0A121E;border:1px solid #1B344A;color:#E1F2FF;padding:8px 12px;font-size:13px;outline:none;border-radius:2px">
+<button onClick="{{goCore}}" style="{{btnS}}">SWITCH TO VOICE</button></div>
+<div style="flex:1;overflow:auto;padding:28px 0"><div style="max-width:760px;margin:0 auto;padding:0 32px;display:flex;flex-direction:column;gap:22px">
+<sc-for list="{{tmsgs}}" as="m" hint-placeholder-count="3"><div style="display:grid;grid-template-columns:90px 1fr;gap:16px"><div style="font:10px JetBrains Mono;color:{{m.rc}};letter-spacing:.1em;padding-top:4px">{{m.who}}<br><span style="color:#647E96">{{m.time}}</span></div><div><div style="color:#E1F2FF;font-size:14px;line-height:1.65;border-left:1px solid {{m.rc}};padding-left:16px">{{m.text}}</div><sc-if value="{{m.isTony}}" hint-placeholder-val="{{false}}"><button onClick="{{m.copy}}" style="margin:8px 0 0 17px;background:none;border:0;color:#647E96;font:10px JetBrains Mono" style-hover="color:#00D9FF">{{m.copyLabel}}</button></sc-if></div></div></sc-for>
+<sc-if value="{{typing}}" hint-placeholder-val="{{false}}"><div style="font:11px JetBrains Mono;color:#00D9FF;animation:tpulse 1s infinite;padding-left:106px">TONY IS RESPONDING…</div></sc-if>
+<sc-if value="{{noTmsgs}}" hint-placeholder-val="{{false}}"><div style="color:#647E96;text-align:center;padding:40px;font:12px JetBrains Mono">NO MESSAGES MATCH “{{tq}}”</div></sc-if>
+</div></div>
+<div style="padding:16px 32px 24px;border-top:1px solid #0e1d2b"><div style="max-width:760px;margin:0 auto;display:flex;gap:10px"><input value="{{draft}}" onChange="{{setDraft}}" onKeyDown="{{draftKey}}" placeholder="Message Tony" style="flex:1;background:#0A121E;border:1px solid #1B344A;color:#E1F2FF;padding:12px 14px;font-size:14px;outline:none;border-radius:2px"><sc-if value="{{typing}}" hint-placeholder-val="{{false}}"><button onClick="{{stopTyping}}" style="{{btnS}};border-color:#FF526D;color:#FF526D">STOP</button></sc-if><button onClick="{{send}}" style="{{btnP}}">SEND</button></div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{vw.memory}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;left:64px;top:56px;right:0;bottom:0;background:#05080D;display:grid;grid-template-columns:210px minmax(0,1fr) 370px;animation:tfade .4s;z-index:3">
+<div style="border-right:1px solid #0e1d2b;padding:24px 0;overflow:auto"><div style="font:600 13px Orbitron;letter-spacing:.24em;padding:0 20px 16px">MEMORY</div>
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="9"><button onClick="{{c.go}}" style="display:flex;justify-content:space-between;width:100%;padding:9px 20px;background:{{c.bg}};border:0;border-left:2px solid {{c.bar}};color:{{c.fg}};font-size:13px;text-align:left"><span>{{c.label}}</span><span style="font:11px JetBrains Mono;color:#647E96">{{c.n}}</span></button></sc-for>
+<button onClick="{{openNew}}" style="{{btnP}};margin:18px 20px 0;width:170px">+ NEW MEMORY</button></div>
+<div style="padding:24px 28px;overflow:auto;min-width:0">
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><input value="{{mq}}" onChange="{{setMq}}" placeholder="Search all memory" style="flex:1;min-width:200px;background:#0A121E;border:1px solid #1B344A;color:#E1F2FF;padding:9px 12px;font-size:13px;outline:none;border-radius:2px">
+<sc-for list="{{mfs}}" as="f" hint-placeholder-count="5"><button onClick="{{f.go}}" style="background:none;border:1px solid {{f.bd}};color:{{f.fg}};font:10px JetBrains Mono;letter-spacing:.08em;padding:6px 10px;border-radius:2px">{{f.label}}</button></sc-for></div>
+<div style="margin-top:20px;display:flex;flex-direction:column">
+<sc-for list="{{recs}}" as="r" hint-placeholder-count="5"><button onClick="{{r.go}}" style="text-align:left;background:{{r.bg}};border:0;border-bottom:1px solid #0e1d2b;padding:14px 12px;color:#E1F2FF;display:grid;grid-template-columns:1fr auto;gap:4px 16px"><span style="font-weight:500">{{r.title}}</span><span style="font:10px JetBrains Mono;color:{{r.sc}}">{{r.status}}</span><span style="grid-column:1/3;font-size:12px;color:#94AFC5">{{r.snip}}</span><span style="grid-column:1/3;font:10px JetBrains Mono;color:#647E96">{{r.catL}} · UPDATED {{r.updated}}</span></button></sc-for>
+<sc-if value="{{noRecs}}" hint-placeholder-val="{{false}}"><div style="padding:60px 0;text-align:center"><div style="width:44px;height:44px;border:1px dashed #1B344A;border-radius:50%;margin:0 auto 16px"></div><div style="color:#94AFC5">{{emptyTitle}}</div><div style="font:11px JetBrains Mono;color:#647E96;margin-top:6px">{{emptySub}}</div><button onClick="{{openNew}}" style="{{btnS}};margin-top:16px">CREATE A MEMORY</button></div></sc-if>
+</div></div>
+<div style="border-left:1px solid #0e1d2b;background:#080E17;padding:24px;overflow:auto">
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{false}}"><div>
+<div style="font:10px JetBrains Mono;color:#647E96;letter-spacing:.1em">{{sel.catL}}</div>
+<div style="font:500 18px Inter;margin:6px 0 12px">{{sel.title}}</div>
+<sc-if value="{{selConflict}}" hint-placeholder-val="{{false}}"><div style="border:1px solid #FFB547;padding:12px;margin-bottom:14px"><div style="font:600 10px Orbitron;letter-spacing:.2em;color:#FFB547">CONFLICT DETECTED</div><div style="font-size:12px;color:#94AFC5;margin:6px 0 10px">Conversation 12 Nov said “mornings”; conversation 29 Nov said “afternoons”.</div><div style="display:flex;gap:8px"><button onClick="{{resolveA}}" style="{{btnS}}">KEEP MORNINGS</button><button onClick="{{resolveB}}" style="{{btnS}}">KEEP AFTERNOONS</button></div></div></sc-if>
+<sc-if value="{{editing}}" hint-placeholder-val="{{false}}"><div><textarea value="{{editText}}" onChange="{{setEdit}}" rows="5" style="width:100%;box-sizing:border-box;background:#0A121E;border:1px solid #009DFF;color:#E1F2FF;padding:10px;font-size:13px;outline:none;border-radius:2px"></textarea><button onClick="{{saveEdit}}" style="{{btnP}};margin-top:8px">SAVE NEW VERSION</button></div></sc-if>
+<sc-if value="{{notEditing}}" hint-placeholder-val="{{true}}"><div style="font-size:13px;color:#E1F2FF">{{sel.body}}</div></sc-if>
+<div style="margin-top:18px;display:grid;grid-template-columns:96px 1fr;gap:8px 12px;font-size:12px">
+<span style="font:10px JetBrains Mono;color:#647E96">STATUS</span><span style="color:{{sel.sc}}">{{sel.status}}</span>
+<span style="font:10px JetBrains Mono;color:#647E96">SOURCE</span><span>{{sel.source}}</span>
+<span style="font:10px JetBrains Mono;color:#647E96">CREATED</span><span>{{sel.created}}</span>
+<span style="font:10px JetBrains Mono;color:#647E96">UPDATED</span><span>{{sel.updated}}</span>
+<span style="font:10px JetBrains Mono;color:#647E96">RELATED</span><span>{{sel.rel}}</span></div>
+<div style="font:600 10px Orbitron;letter-spacing:.2em;margin:22px 0 8px;color:#94AFC5">VERSION HISTORY</div>
+<sc-for list="{{selVers}}" as="v" hint-placeholder-count="2"><div style="border-left:1px solid #1B344A;padding:0 0 10px 12px;font-size:12px"><div style="font:10px JetBrains Mono;color:#647E96">{{v.v}} · {{v.d}}</div><div style="color:#94AFC5">{{v.t}}</div></div></sc-for>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
+<button onClick="{{startEdit}}" style="{{btnS}}">EDIT</button>
+<sc-if value="{{selUnconf}}" hint-placeholder-val="{{false}}"><button onClick="{{confirmMem}}" style="{{btnS}}">CONFIRM</button></sc-if>
+<button onClick="{{archiveMem}}" style="{{btnS}}">{{archLabel}}</button>
+<button onClick="{{exportMem}}" style="{{btnS}}">EXPORT</button>
+<button onClick="{{delMem}}" style="{{btnS}};border-color:#FF526D;color:#FF526D">DELETE</button></div>
+</div></sc-if>
+<sc-if value="{{noSel}}" hint-placeholder-val="{{false}}"><div style="color:#647E96;font:12px JetBrains Mono;padding-top:40px;text-align:center">SELECT A RECORD TO INSPECT</div></sc-if>
+</div></div>
+<sc-if value="{{newOpen}}" hint-placeholder-val="{{false}}"><div style="position:absolute;inset:56px 0 0 64px;background:#05080Dd9;display:flex;align-items:center;justify-content:center;z-index:20"><div style="width:460px;background:#0A121E;border:1px solid #1B344A;padding:24px;animation:tfade .3s">
+<div style="font:600 12px Orbitron;letter-spacing:.24em;margin-bottom:16px">NEW MEMORY</div>
+<input value="{{newTitle}}" onChange="{{setNT}}" placeholder="Title" style="width:100%;box-sizing:border-box;background:#080E17;border:1px solid #1B344A;color:#E1F2FF;padding:10px;font-size:13px;outline:none;border-radius:2px;margin-bottom:10px">
+<textarea value="{{newBody}}" onChange="{{setNB}}" rows="4" placeholder="What should Tony remember?" style="width:100%;box-sizing:border-box;background:#080E17;border:1px solid #1B344A;color:#E1F2FF;padding:10px;font-size:13px;outline:none;border-radius:2px"></textarea>
+<button onClick="{{cycleNC}}" style="{{btnS}};margin-top:10px">CATEGORY · {{newCatL}}</button>
+<sc-if value="{{dupWarn}}" hint-placeholder-val="{{false}}"><div style="border:1px solid #FFB547;padding:10px 12px;margin-top:12px;font-size:12px;color:#94AFC5"><span style="color:#FFB547;font:600 10px Orbitron;letter-spacing:.2em">POSSIBLE DUPLICATE</span><br>Similar to “{{dupTitle}}”.<div style="display:flex;gap:8px;margin-top:8px"><button onClick="{{openDup}}" style="{{btnS}}">OPEN EXISTING</button><button onClick="{{saveAnyway}}" style="{{btnS}}">SAVE ANYWAY</button></div></div></sc-if>
+<div style="display:flex;gap:10px;margin-top:18px;justify-content:flex-end"><button onClick="{{closeNew}}" style="{{btnS}}">CANCEL</button><button onClick="{{saveNew}}" style="{{btnP}}">SAVE</button></div></div></div></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{vw.context}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;left:64px;top:56px;right:0;bottom:0;background:#05080D;display:grid;grid-template-columns:minmax(0,1fr) 320px;animation:tfade .4s;z-index:3">
+<div style="padding:28px 36px;overflow:auto"><div style="font:600 13px Orbitron;letter-spacing:.24em">CENTRAL CONTEXT</div><div style="font:11px JetBrains Mono;color:#647E96;margin:6px 0 24px">WHAT TONY UNDERSTANDS ABOUT YOU · PROVIDED FACTS ARE SEPARATED FROM INFERENCES</div>
+<sc-for list="{{ctxGroups}}" as="g" hint-placeholder-count="4"><div style="margin-bottom:28px"><div style="font:600 10px Orbitron;letter-spacing:.24em;color:#009DFF;margin-bottom:6px">{{g.name}}</div>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="2"><div style="display:grid;grid-template-columns:170px 1fr auto;gap:16px;padding:12px 0;border-bottom:1px solid #0e1d2b;align-items:start"><div style="font-size:12px;color:#94AFC5">{{it.label}}</div>
+<div><sc-if value="{{it.editing}}" hint-placeholder-val="{{false}}"><div style="display:flex;gap:8px"><input value="{{ctxEditText}}" onChange="{{setCtxEdit}}" style="flex:1;background:#0A121E;border:1px solid #009DFF;color:#E1F2FF;padding:6px 10px;font-size:13px;outline:none;border-radius:2px"><button onClick="{{it.save}}" style="{{btnP}}">SAVE</button></div></sc-if><sc-if value="{{it.notEditing}}" hint-placeholder-val="{{true}}"><div style="font-size:13px">{{it.value}}</div></sc-if>
+<div style="font:10px JetBrains Mono;color:#647E96;margin-top:4px"><span style="color:{{it.kc}}">{{it.kind}}</span> · {{it.src}}</div></div>
+<div style="display:flex;gap:6px"><sc-if value="{{it.inferred}}" hint-placeholder-val="{{false}}"><button onClick="{{it.confirm}}" style="{{btnS}}">CONFIRM</button></sc-if><button onClick="{{it.edit}}" style="{{btnS}}">{{it.editLabel}}</button></div></div></sc-for></div></sc-for></div>
+<div style="border-left:1px solid #0e1d2b;background:#080E17;padding:28px 22px;overflow:auto"><div style="font:600 10px Orbitron;letter-spacing:.24em;color:#94AFC5;margin-bottom:14px">MODIFICATION HISTORY</div>
+<sc-for list="{{ctxHist}}" as="h" hint-placeholder-count="3"><div style="border-left:1px solid #1B344A;padding:0 0 14px 12px"><div style="font:10px JetBrains Mono;color:#647E96">{{h.d}}</div><div style="font-size:12px;color:#94AFC5">{{h.t}}</div></div></sc-for></div>
+</div>
+</sc-if>
+
+<sc-if value="{{vw.projects}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;left:64px;top:56px;right:0;bottom:0;background:#05080D;overflow:auto;padding:28px 36px;animation:tfade .4s;z-index:3">
+<sc-if value="{{noProj}}" hint-placeholder-val="{{true}}"><div>
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="font:600 13px Orbitron;letter-spacing:.24em;margin-right:auto">PROJECTS</div>
+<input value="{{pq}}" onChange="{{setPq}}" placeholder="Search projects" style="width:220px;background:#0A121E;border:1px solid #1B344A;color:#E1F2FF;padding:8px 12px;font-size:13px;outline:none;border-radius:2px">
+<sc-for list="{{pfs}}" as="f" hint-placeholder-count="4"><button onClick="{{f.go}}" style="background:none;border:1px solid {{f.bd}};color:{{f.fg}};font:10px JetBrains Mono;letter-spacing:.08em;padding:7px 10px;border-radius:2px">{{f.label}}</button></sc-for>
+<button onClick="{{newProj}}" style="{{btnP}}">+ NEW PROJECT</button></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:22px">
+<sc-for list="{{projs}}" as="p" hint-placeholder-count="4"><button onClick="{{p.go}}" style="text-align:left;background:#0A121E;border:1px solid #1B344A;padding:18px;color:#E1F2FF;display:flex;flex-direction:column;gap:8px" style-hover="border-color:#009DFF"><div style="display:flex;justify-content:space-between"><span style="font:10px JetBrains Mono;color:#647E96">{{p.cat}}</span><span style="font:10px JetBrains Mono;color:{{p.sc}}">{{p.status}}</span></div><div style="font:500 16px Inter">{{p.name}}</div><div style="font-size:12px;color:#94AFC5">{{p.desc}}</div><div style="font:10px JetBrains Mono;color:#647E96;margin-top:6px">MILESTONE · {{p.mile}}<br>UPDATED {{p.updated}}</div></button></sc-for></div>
+<sc-if value="{{noProjs}}" hint-placeholder-val="{{false}}"><div style="padding:60px;text-align:center;color:#647E96;font:12px JetBrains Mono">NO PROJECTS MATCH</div></sc-if></div></sc-if>
+<sc-if value="{{hasProj}}" hint-placeholder-val="{{false}}"><div>
+<div style="display:flex;gap:14px;align-items:center"><button onClick="{{closeProj}}" style="{{btnS}}">← PROJECTS</button><div style="font:500 20px Inter">{{cp.name}}</div><span style="font:10px JetBrains Mono;color:{{cp.sc}}">{{cp.status}}</span><button onClick="{{archiveProj}}" style="{{btnS}};margin-left:auto">ARCHIVE</button></div>
+<div style="font:11px JetBrains Mono;color:#647E96;margin:10px 0 0;border:1px dashed #1B344A;padding:8px 12px">PROJECT MEMORY WORKSPACE · AUTONOMOUS DEVELOPMENT IS NOT AVAILABLE IN THIS RELEASE</div>
+<div style="display:flex;flex-wrap:wrap;gap:4px;margin:20px 0;border-bottom:1px solid #0e1d2b">
+<sc-for list="{{ptabs}}" as="t" hint-placeholder-count="12"><button onClick="{{t.go}}" style="background:none;border:0;border-bottom:2px solid {{t.bar}};color:{{t.fg}};padding:8px 12px;font-size:12px">{{t.label}}</button></sc-for></div>
+<div style="max-width:820px">
+<sc-for list="{{prows}}" as="r" hint-placeholder-count="3"><div style="display:grid;grid-template-columns:1fr auto;gap:16px;padding:12px 0;border-bottom:1px solid #0e1d2b"><div><div style="font-size:14px">{{r.t}}</div><div style="font-size:12px;color:#94AFC5">{{r.m}}</div></div><div style="font:10px JetBrains Mono;color:{{r.sc}}">{{r.s}}</div></div></sc-for>
+<sc-if value="{{noProws}}" hint-placeholder-val="{{false}}"><div style="padding:48px 0;color:#647E96"><div style="width:36px;height:36px;border:1px dashed #1B344A;border-radius:50%;margin-bottom:14px"></div>Nothing recorded under {{ptab}} yet.<div style="font:11px JetBrains Mono;margin-top:6px">TELL TONY ABOUT IT AND IT WILL BE SAVED HERE</div></div></sc-if></div>
+</div></sc-if></div>
+</sc-if>
+
+<sc-if value="{{vw.devices}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;left:64px;top:56px;right:0;bottom:0;background:#05080D;display:grid;grid-template-columns:360px minmax(0,1fr);animation:tfade .4s;z-index:3">
+<div style="border-right:1px solid #0e1d2b;padding:24px 20px;overflow:auto"><div style="font:600 13px Orbitron;letter-spacing:.24em;margin-bottom:6px">DEVICES &amp; ASSETS</div><div style="font:10px JetBrains Mono;color:#647E96;margin-bottom:14px">INVENTORY · NOT A DEVICE CONTROL PANEL</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px"><sc-for list="{{dcs}}" as="f" hint-placeholder-count="5"><button onClick="{{f.go}}" style="background:none;border:1px solid {{f.bd}};color:{{f.fg}};font:10px JetBrains Mono;padding:6px 9px;border-radius:2px">{{f.label}}</button></sc-for></div>
+<div style="display:flex;flex-direction:column;gap:10px"><sc-for list="{{devs}}" as="d" hint-placeholder-count="4"><button onClick="{{d.go}}" style="text-align:left;background:{{d.bg}};border:1px solid {{d.bd}};padding:14px;color:#E1F2FF"><div style="display:flex;justify-content:space-between"><span style="font:10px JetBrains Mono;color:#647E96">{{d.cat}}</span><span style="font:10px JetBrains Mono;color:{{d.wc}}">{{d.warn}}</span></div><div style="font-weight:500;margin-top:4px">{{d.name}}</div><div style="font-size:12px;color:#94AFC5">{{d.maker}}</div></button></sc-for></div></div>
+<div style="padding:28px 36px;overflow:auto"><sc-if value="{{hasDev}}" hint-placeholder-val="{{false}}"><div style="max-width:760px">
+<div style="font:10px JetBrains Mono;color:#FFB547">EXAMPLE DATA · FICTIONAL</div><div style="font:500 22px Inter;margin:6px 0 20px">{{cd.name}}</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#0e1d2b;border:1px solid #0e1d2b"><sc-for list="{{dfacts}}" as="f" hint-placeholder-count="10"><div style="background:#05080D;padding:12px 14px"><div style="font:10px JetBrains Mono;color:#647E96;letter-spacing:.08em">{{f.k}}</div><div style="font-size:13px;color:{{f.c}}">{{f.v}}</div></div></sc-for></div>
+<div style="font:600 10px Orbitron;letter-spacing:.24em;color:#009DFF;margin:26px 0 8px">WARRANTIES</div>
+<sc-for list="{{dwar}}" as="w" hint-placeholder-count="2"><div style="display:grid;grid-template-columns:1fr auto;padding:10px 0;border-bottom:1px solid #0e1d2b"><div><div style="font-size:13px">{{w.n}}</div><div style="font:11px JetBrains Mono;color:#647E96">{{w.r}}</div></div><div style="font:10px JetBrains Mono;color:{{w.c}}">{{w.s}}</div></div></sc-for>
+<div style="font:600 10px Orbitron;letter-spacing:.24em;color:#009DFF;margin:26px 0 8px">SERVICE HISTORY</div>
+<sc-for list="{{dsvc}}" as="s" hint-placeholder-count="1"><div style="padding:10px 0;border-bottom:1px solid #0e1d2b;font-size:13px"><span style="font:11px JetBrains Mono;color:#647E96">{{s.d}}</span> &nbsp; {{s.t}}</div></sc-for>
+<sc-if value="{{noSvc}}" hint-placeholder-val="{{false}}"><div style="color:#647E96;font:12px JetBrains Mono;padding:10px 0">NO SERVICE RECORDS</div></sc-if>
+<div style="font:600 10px Orbitron;letter-spacing:.24em;color:#009DFF;margin:26px 0 8px">NOTES &amp; CUSTOM FIELDS</div>
+<div style="font-size:13px;color:#94AFC5;margin-bottom:10px">{{cd.notes}}</div>
+<sc-for list="{{dcust}}" as="c" hint-placeholder-count="1"><div style="display:grid;grid-template-columns:200px 1fr;padding:8px 0;border-bottom:1px solid #0e1d2b;font-size:13px"><span style="color:#647E96">{{c.k}}</span><span>{{c.v}}</span></div></sc-for>
+<button onClick="{{addField}}" style="{{btnS}};margin-top:12px">+ ADD CUSTOM FIELD</button>
+</div></sc-if></div></div>
+</sc-if>
+
+<sc-if value="{{vw.history}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;left:64px;top:56px;right:0;bottom:0;background:#05080D;display:grid;grid-template-columns:360px minmax(0,1fr);animation:tfade .4s;z-index:3">
+<div style="border-right:1px solid #0e1d2b;padding:24px 20px;overflow:auto"><div style="font:600 13px Orbitron;letter-spacing:.24em;margin-bottom:14px">HISTORY</div>
+<input value="{{hq}}" onChange="{{setHq}}" placeholder="Search conversations" style="width:100%;box-sizing:border-box;background:#0A121E;border:1px solid #1B344A;color:#E1F2FF;padding:9px 12px;font-size:13px;outline:none;border-radius:2px;margin-bottom:12px">
+<sc-for list="{{convs}}" as="c" hint-placeholder-count="5"><button onClick="{{c.go}}" style="width:100%;text-align:left;background:{{c.bg}};border:0;border-bottom:1px solid #0e1d2b;padding:12px;color:#E1F2FF"><div style="font-size:13px;font-weight:500">{{c.title}}</div><div style="font:10px JetBrains Mono;color:#647E96;margin-top:2px">{{c.date}} · {{c.proj}}</div></button></sc-for>
+<sc-if value="{{noConvs}}" hint-placeholder-val="{{false}}"><div style="padding:40px 0;text-align:center;color:#647E96;font:12px JetBrains Mono">NO CONVERSATIONS FOUND</div></sc-if></div>
+<div style="padding:28px 36px;overflow:auto"><sc-if value="{{hasConv}}" hint-placeholder-val="{{false}}"><div style="max-width:720px">
+<div style="display:flex;align-items:center;gap:10px"><div style="font:500 20px Inter;margin-right:auto">{{cc.title}}</div><button onClick="{{exportConv}}" style="{{btnS}}">EXPORT</button><button onClick="{{delConv}}" style="{{btnS}};border-color:#FF526D;color:#FF526D">DELETE</button></div>
+<div style="font:10px JetBrains Mono;color:#647E96;margin:4px 0 22px">{{cc.date}} · {{cc.proj}}</div>
+<sc-for list="{{ccMsgs}}" as="m" hint-placeholder-count="3"><div style="margin-bottom:16px"><div style="font:10px JetBrains Mono;color:{{m.rc}}">{{m.who}} · {{m.time}}</div><div style="font-size:14px">{{m.text}}</div></div></sc-for>
+<div style="font:600 10px Orbitron;letter-spacing:.24em;color:#009DFF;margin:26px 0 8px">MEMORIES EXTRACTED</div>
+<sc-for list="{{ccMems}}" as="m" hint-placeholder-count="1"><button onClick="{{m.go}}" style="display:block;width:100%;text-align:left;background:#0A121E;border:1px solid #1B344A;color:#E1F2FF;padding:10px 14px;margin-bottom:8px;font-size:13px">◆ {{m.title}}</button></sc-for>
+<sc-if value="{{noCcMems}}" hint-placeholder-val="{{false}}"><div style="color:#647E96;font:12px JetBrains Mono">NO MEMORIES EXTRACTED FROM THIS CONVERSATION</div></sc-if>
+</div></sc-if></div></div>
+</sc-if>
+
+<sc-if value="{{vw.settings}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;left:64px;top:56px;right:0;bottom:0;background:#05080D;display:grid;grid-template-columns:220px minmax(0,1fr);animation:tfade .4s;z-index:3">
+<div style="border-right:1px solid #0e1d2b;padding:24px 0"><div style="font:600 13px Orbitron;letter-spacing:.24em;padding:0 20px 16px">SETTINGS</div>
+<sc-for list="{{ssecs}}" as="s" hint-placeholder-count="6"><button onClick="{{s.go}}" style="display:block;width:100%;padding:10px 20px;background:{{s.bg}};border:0;border-left:2px solid {{s.bar}};color:{{s.fg}};text-align:left;font-size:13px">{{s.label}}</button></sc-for>
+<button onClick="{{replayOnb}}" style="{{btnS}};margin:20px">REPLAY ONBOARDING</button></div>
+<div style="padding:28px 40px;overflow:auto"><div style="max-width:640px"><div style="font:600 12px Orbitron;letter-spacing:.24em;margin-bottom:10px">{{ssec}}</div>
+<sc-for list="{{ctrls}}" as="c" hint-placeholder-count="5"><div style="display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;padding:14px 0;border-bottom:1px solid #0e1d2b"><div><div style="font-size:14px">{{c.label}}</div><div style="font-size:12px;color:#647E96">{{c.desc}}</div></div>
+<div><sc-if value="{{c.isToggle}}" hint-placeholder-val="{{false}}"><button onClick="{{c.act}}" style="width:42px;height:20px;border:1px solid {{c.tb}};background:#080E17;position:relative;padding:0;border-radius:10px"><span style="position:absolute;top:3px;left:{{c.kx}};width:12px;height:12px;border-radius:50%;background:{{c.tb}};transition:left .2s"></span></button></sc-if>
+<sc-if value="{{c.isSelect}}" hint-placeholder-val="{{false}}"><button onClick="{{c.act}}" style="{{btnS}};min-width:170px;text-align:left">{{c.val}} ▾</button></sc-if>
+<sc-if value="{{c.isSlider}}" hint-placeholder-val="{{false}}"><div style="display:flex;gap:10px;align-items:center"><input type="range" min="0" max="100" value="{{c.num}}" onChange="{{c.act}}" style="width:140px;accent-color:#009DFF"><span style="font:11px JetBrains Mono;color:#94AFC5;width:28px">{{c.num}}</span></div></sc-if>
+<sc-if value="{{c.isBtn}}" hint-placeholder-val="{{false}}"><button onClick="{{c.act}}" style="{{c.btnStyle}}">{{c.val}}</button></sc-if>
+<sc-if value="{{c.isInfo}}" hint-placeholder-val="{{false}}"><span style="font:11px JetBrains Mono;color:{{c.ic}}">{{c.val}}</span></sc-if></div></div></sc-for></div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{vw.diag}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;left:64px;top:56px;right:0;bottom:0;background:#05080D;overflow:auto;padding:28px 36px;animation:tfade .4s;z-index:3"><div style="max-width:760px">
+<div style="display:flex;align-items:center"><div style="font:600 13px Orbitron;letter-spacing:.24em;margin-right:auto">DIAGNOSTICS</div><button onClick="{{runChecks}}" style="{{btnS}}">{{checkLabel}}</button></div>
+<div style="margin-top:20px"><sc-for list="{{diag}}" as="r" hint-placeholder-count="12"><div style="display:grid;grid-template-columns:12px 1fr auto;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid #0e1d2b"><span style="width:7px;height:7px;border-radius:50%;background:{{r.c}}"></span><span style="font-size:13px">{{r.k}}</span><span style="font:12px JetBrains Mono;color:{{r.tc}}">{{r.v}}</span></div></sc-for></div>
+<div style="font:600 10px Orbitron;letter-spacing:.24em;color:#009DFF;margin:28px 0 8px">RECENT ERRORS</div>
+<sc-for list="{{errs}}" as="e" hint-placeholder-count="2"><div style="padding:9px 0;border-bottom:1px solid #0e1d2b;font:12px JetBrains Mono;color:#94AFC5"><span style="color:#FFB547">{{e.d}}</span> &nbsp; {{e.t}}</div></sc-for>
+<sc-if value="{{noErrs}}" hint-placeholder-val="{{false}}"><div style="color:#647E96;font:12px JetBrains Mono;padding:8px 0">NO RECENT ERRORS</div></sc-if>
+</div></div>
+</sc-if>
+
+<sc-if value="{{vw.spec}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;left:64px;top:56px;right:0;bottom:0;background:#05080D;overflow:auto;padding:28px 36px;animation:tfade .4s;z-index:3"><div style="max-width:900px">
+<div style="font:600 13px Orbitron;letter-spacing:.24em">DESIGN SPEC</div><div style="font:11px JetBrains Mono;color:#647E96;margin:6px 0 24px">TOKENS · MOTION · SIMULATED VS BACKEND</div>
+<div style="font:600 10px Orbitron;letter-spacing:.24em;color:#009DFF;margin-bottom:10px">COLOR TOKENS</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px"><sc-for list="{{tokens}}" as="t" hint-placeholder-count="13"><div style="border:1px solid #1B344A"><div style="height:34px;background:{{t.hex}}"></div><div style="padding:8px 10px;font:10px JetBrains Mono;color:#94AFC5">{{t.name}}<br>{{t.hex}}</div></div></sc-for></div>
+<div style="font:600 10px Orbitron;letter-spacing:.24em;color:#009DFF;margin:28px 0 10px">TYPOGRAPHY</div>
+<div style="font:600 22px Orbitron;letter-spacing:.3em">TONY · Orbitron 600</div><div style="font:500 16px Inter;margin:8px 0">Inter 400/500/600 for interface content</div><div style="font:12px JetBrains Mono;color:#94AFC5">JetBrains Mono 400/500 for labels and metadata, 10–12px, +0.08em</div>
+<div style="font:600 10px Orbitron;letter-spacing:.24em;color:#009DFF;margin:28px 0 10px">CORE STATE MOTION</div>
+<sc-for list="{{specStates}}" as="s" hint-placeholder-count="11"><div style="display:grid;grid-template-columns:130px 1fr;gap:16px;padding:9px 0;border-bottom:1px solid #0e1d2b;font-size:12px"><span style="font:11px JetBrains Mono;color:#00D9FF">{{s.k}}</span><span style="color:#94AFC5">{{s.v}}</span></div></sc-for>
+<div style="font:600 10px Orbitron;letter-spacing:.24em;color:#009DFF;margin:28px 0 10px">SIMULATED IN PROTOTYPE · BACKEND REQUIRED</div>
+<sc-for list="{{specSim}}" as="s" hint-placeholder-count="8"><div style="display:grid;grid-template-columns:200px 1fr;gap:16px;padding:9px 0;border-bottom:1px solid #0e1d2b;font-size:12px"><span>{{s.k}}</span><span style="color:#94AFC5">{{s.v}}</span></div></sc-for>
+</div></div>
+</sc-if>
+
+<!-- PROTOTYPE PANEL -->
+<sc-if value="{{showSw}}" hint-placeholder-val="{{true}}">
+<div style="position:absolute;left:{{swLeft}};bottom:14px;width:236px;background:#080E17;border:1px solid #1B344A;z-index:30;transition:left .6s">
+<button onClick="{{toggleSw}}" style="display:flex;justify-content:space-between;width:100%;background:none;border:0;color:#FFB547;font:10px JetBrains Mono;letter-spacing:.1em;padding:10px 12px">PROTOTYPE · SIMULATED<span>{{swIcon}}</span></button>
+<sc-if value="{{swOpen}}" hint-placeholder-val="{{true}}"><div style="padding:0 12px 12px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px"><sc-for list="{{states}}" as="s" hint-placeholder-count="11"><button onClick="{{s.go}}" style="background:{{s.bg}};border:1px solid {{s.bd}};color:{{s.fg}};font:10px JetBrains Mono;padding:6px;border-radius:2px;text-align:left">{{s.label}}</button></sc-for></div>
+<div style="display:flex;flex-direction:column;gap:5px;margin-top:8px"><button onClick="{{saveMemDemo}}" style="{{swBtn}}">TRIGGER MEMORY SAVE</button><button onClick="{{toggleReduce}}" style="{{swBtn}}">REDUCED MOTION · {{reduceLabel}}</button><button onClick="{{replayOnb}}" style="{{swBtn}}">REPLAY ONBOARDING</button></div>
+<div style="font:9px/1.5 JetBrains Mono;color:#647E96;margin-top:8px">Audio levels, captions and connection results are mock values. No Gemini or microphone is connected.</div></div></sc-if></div>
+</sc-if>
+
+<!-- CONFIRM -->
+<sc-if value="{{confirm}}" hint-placeholder-val="{{false}}"><div style="position:absolute;inset:0;background:#05080Dcc;display:flex;align-items:center;justify-content:center;z-index:70"><div style="width:400px;background:#0A121E;border:1px solid #FF526D;padding:24px;animation:tfade .25s"><div style="font:600 12px Orbitron;letter-spacing:.2em;color:#FF526D">{{cfTitle}}</div><div style="font-size:13px;color:#94AFC5;margin:10px 0 20px">{{cfBody}}</div><div style="display:flex;gap:10px;justify-content:flex-end"><button onClick="{{cfNo}}" style="{{btnS}}">CANCEL</button><button onClick="{{cfYes}}" style="{{btnS}};border-color:#FF526D;color:#FF526D">{{cfAct}}</button></div></div></div></sc-if>
+
+<!-- ONBOARDING -->
+<sc-if value="{{onb}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;inset:0;background:#05080D;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:tfade .4s">
+<div style="width:480px">
+<div style="display:flex;gap:4px;margin-bottom:40px"><sc-for list="{{obDots}}" as="d" hint-placeholder-count="8"><div style="flex:1;height:2px;background:{{d.c}}"></div></sc-for></div>
+<div style="font:10px JetBrains Mono;color:#647E96;letter-spacing:.1em">STEP {{obN}} OF 8</div>
+<div style="font:600 20px Orbitron;letter-spacing:.14em;margin:8px 0 8px">{{obTitle}}</div>
+<div style="color:#94AFC5;font-size:14px;margin-bottom:22px">{{obBody}}</div>
+<div style="min-height:110px">
+<sc-if value="{{ob1}}" hint-placeholder-val="{{false}}"><input value="{{userName}}" onChange="{{setUserName}}" placeholder="Preferred name" style="width:100%;box-sizing:border-box;background:#0A121E;border:1px solid #1B344A;color:#E1F2FF;padding:12px;font-size:14px;outline:none;border-radius:2px"></sc-if>
+<sc-if value="{{ob2}}" hint-placeholder-val="{{false}}"><div><input type="password" value="{{apiKey}}" onChange="{{setApiKey}}" placeholder="Gemini API key" style="width:100%;box-sizing:border-box;background:#0A121E;border:1px solid #1B344A;color:#E1F2FF;padding:12px;font:14px JetBrains Mono;outline:none;border-radius:2px"><div style="display:flex;gap:12px;align-items:center;margin-top:12px"><button onClick="{{testApi}}" style="{{btnS}}">TEST CONNECTION</button><span style="font:11px JetBrains Mono;color:{{apiCol}}">{{apiMsg}}</span></div><div style="font:10px JetBrains Mono;color:#647E96;margin-top:10px">Prototype only. Nothing you type is stored or sent.</div></div></sc-if>
+<sc-if value="{{ob3}}" hint-placeholder-val="{{false}}"><div><button onClick="{{testMic}}" style="{{btnS}}">{{micBtn}}</button><div style="display:flex;gap:3px;align-items:flex-end;height:44px;margin-top:16px"><sc-for list="{{micBars}}" as="b" hint-placeholder-count="16"><div style="width:6px;height:{{b.h}}px;background:#00D9FF;opacity:.8"></div></sc-for></div></div></sc-if>
+<sc-if value="{{ob4}}" hint-placeholder-val="{{false}}"><div style="display:flex;gap:12px;align-items:center"><button onClick="{{testSpk}}" style="{{btnS}}">PLAY TEST TONE</button><span style="font:11px JetBrains Mono;color:#35D6A0">{{spkMsg}}</span></div></sc-if>
+<sc-if value="{{ob5}}" hint-placeholder-val="{{false}}"><div style="display:flex;gap:12px;align-items:center"><button onClick="{{testWake}}" style="{{btnS}}">SIMULATE “HEY, TONY”</button><span style="font:11px JetBrains Mono;color:#35D6A0">{{wakeMsg}}</span></div></sc-if>
+<sc-if value="{{ob6}}" hint-placeholder-val="{{false}}"><div style="display:flex;flex-direction:column;gap:10px"><sc-for list="{{obPriv}}" as="c" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;align-items:center;font-size:14px">{{c.label}}<button onClick="{{c.act}}" style="width:42px;height:20px;border:1px solid {{c.tb}};background:#080E17;position:relative;padding:0;border-radius:10px"><span style="position:absolute;top:3px;left:{{c.kx}};width:12px;height:12px;border-radius:50%;background:{{c.tb}};transition:left .2s"></span></button></div></sc-for></div></sc-if>
+</div>
+<div style="display:flex;gap:10px;margin-top:20px"><button onClick="{{obBack}}" style="{{btnS}};opacity:{{obBackOp}}">BACK</button><span style="flex:1"></span><sc-if value="{{obSkippable}}" hint-placeholder-val="{{false}}"><button onClick="{{obNext}}" style="{{btnS}}">SKIP</button></sc-if><button onClick="{{obNext}}" style="{{btnP}}">{{obNextLabel}}</button></div>
+</div></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = {phase:'standby',cs:'standby',view:'core',tOpen:false,swOpen:true,bars:[],wave:'',toast:null,memPulse:false,muted:false,reduce:false,
+   confirm:null,onb:false,obStep:0,userName:'Alex',apiKey:'',apiTry:0,apiRes:null,micOn:false,micBars:[],spkMsg:'',wakeMsg:'',
+   msgs:[{role:'u',t:'Remind me what I decided about the Lumen Ledger database.',time:'09:41'},{role:'t',t:'You chose SQLite with a local-first sync layer on 3 Nov, because offline use mattered more than multi-user editing.',time:'09:41'},{role:'u',t:'I prefer concise answers, by the way.',time:'09:42'},{role:'t',t:'Noted. I will keep answers short.',time:'09:42',mem:'Prefers concise answers'}],
+   draft:'',typing:false,tq:'',copied:null,
+   mem:[
+    {id:'m1',cat:'central',title:'Preferred name',body:'Alex. Use first name in greetings.',source:'Onboarding',created:'2026-10-02',updated:'2026-10-02',rel:'None',status:'confirmed',vers:[{v:'v1',d:'2026-10-02',t:'Created from onboarding'}]},
+    {id:'m2',cat:'prefs',title:'Prefers concise answers',body:'Keeps replies short. Expands only when asked.',source:'Conversation · 17 Nov',created:'2026-11-17',updated:'2026-11-17',rel:'None',status:'confirmed',vers:[{v:'v1',d:'2026-11-17',t:'Saved from conversation'}]},
+    {id:'m3',cat:'projects',title:'Lumen Ledger database choice',body:'SQLite with a local-first sync layer. Chosen over Postgres for offline use.',source:'Conversation · 3 Nov',created:'2026-11-03',updated:'2026-11-20',rel:'Lumen Ledger',status:'confirmed',vers:[{v:'v2',d:'2026-11-20',t:'Added sync layer detail'},{v:'v1',d:'2026-11-03',t:'Created'}]},
+    {id:'m4',cat:'prefs',title:'Preferred meeting time',body:'Prefers mornings for focused meetings.',source:'Conversation · 12 Nov',created:'2026-11-12',updated:'2026-11-29',rel:'None',status:'pending',conflict:true,vers:[{v:'v1',d:'2026-11-12',t:'Saved: mornings'}]},
+    {id:'m5',cat:'devices',title:'Kitchen refrigerator warranty',body:'Compressor warranty runs to 2034-03-14. Full coverage expired 2025-03-14.',source:'Device record',created:'2026-10-09',updated:'2026-10-09',rel:'Samsung refrigerator',status:'confirmed',vers:[{v:'v1',d:'2026-10-09',t:'Created'}]},
+    {id:'m6',cat:'goals',title:'Ship Lumen Ledger beta',body:'Target: closed beta by end of January.',source:'Conversation · 21 Nov',created:'2026-11-21',updated:'2026-11-21',rel:'Lumen Ledger',status:'inferred',vers:[{v:'v1',d:'2026-11-21',t:'Inferred from conversation'}]},
+    {id:'m7',cat:'ideas',title:'Voice-driven expense capture',body:'Idea: log an expense by speaking it, confirm on screen.',source:'Conversation · 25 Nov',created:'2026-11-25',updated:'2026-11-25',rel:'Lumen Ledger',status:'confirmed',vers:[{v:'v1',d:'2026-11-25',t:'Created'}]},
+    {id:'m8',cat:'knowledge',title:'Tauri window sizing notes',body:'Minimum window 1280×720. Test at 1440×900.',source:'Conversation · 1 Dec',created:'2026-12-01',updated:'2026-12-01',rel:'None',status:'confirmed',vers:[{v:'v1',d:'2026-12-01',t:'Created'}]},
+    {id:'m9',cat:'history',title:'Hackathon recap',body:'Placed second at the November hackathon with Sparrow.',source:'Conversation · 8 Nov',created:'2026-11-08',updated:'2026-11-08',rel:'Sparrow',status:'confirmed',vers:[{v:'v1',d:'2026-11-08',t:'Created'}]}],
+   cat:'all',mq:'',mf:'all',sel:'m3',editing:false,editText:'',newOpen:false,newTitle:'',newBody:'',newCat:'prefs',dup:null,
+   ctx:[
+    {id:'c1',g:'Profile',label:'Name',value:'Alex Rivera',kind:'Provided',src:'Onboarding'},
+    {id:'c2',g:'Profile',label:'Role',value:'Independent software developer',kind:'Provided',src:'Conversation · 5 Oct'},
+    {id:'c3',g:'Preferences',label:'Work rhythm',value:'Deep work in the morning',kind:'Inferred',src:'3 conversations'},
+    {id:'c4',g:'Communication',label:'Answer style',value:'Concise, direct',kind:'Provided',src:'Conversation · 17 Nov'},
+    {id:'c5',g:'Priorities',label:'This month',value:'Lumen Ledger beta',kind:'Provided',src:'Conversation · 21 Nov'},
+    {id:'c6',g:'Goals',label:'Long term',value:'Run a profitable SaaS studio',kind:'Inferred',src:'Conversation · 14 Nov'},
+    {id:'c7',g:'Resources',label:'Primary computer',value:'See Devices · Workstation laptop',kind:'Provided',src:'Device record'},
+    {id:'c8',g:'Facts',label:'Time zone',value:'Not provided',kind:'Provided',src:'None'}],
+   ctxEdit:null,ctxEditText:'',ctxHist:[{d:'2026-11-21',t:'Priority “This month” set from conversation'},{d:'2026-11-17',t:'Answer style set to concise'},{d:'2026-10-02',t:'Profile created during onboarding'}],
+   projs:[
+    {id:'p1',name:'Lumen Ledger',cat:'SaaS',desc:'Local-first bookkeeping for freelancers.',status:'Active',mile:'Closed beta',updated:'2026-12-03'},
+    {id:'p2',name:'Sparrow',cat:'HACKATHON',desc:'Voice notes that sort themselves.',status:'Paused',mile:'Post-hackathon cleanup',updated:'2026-11-12'},
+    {id:'p3',name:'Orrery',cat:'EXPERIMENT',desc:'Visualizing orbital mechanics in the browser.',status:'Idea',mile:'Not recorded',updated:'2026-10-22'}],
+   pq:'',pf:'All',psel:null,ptab:'Overview',
+   dcat:'All',dsel:'d1',customAdded:0,
+   hq:'',hsel:'h1',
+   convs:[
+    {id:'h1',title:'Lumen Ledger database decision',date:'2026-11-03 14:20',proj:'Lumen Ledger',msgs:[['u','Postgres or SQLite for Lumen Ledger?'],['t','SQLite fits an offline-first app. Postgres adds hosting you do not need yet.'],['u','SQLite then, with sync later.'],['t','Saved. I recorded the decision and the reason.']],mems:['m3']},
+    {id:'h2',title:'Fridge warranty question',date:'2026-10-09 18:05',proj:'None',msgs:[['u','When does the fridge warranty end?'],['t','Full coverage ended 2025-03-14. The compressor is covered to 2034-03-14.']],mems:['m5']},
+    {id:'h3',title:'Meeting time preferences',date:'2026-11-29 10:12',proj:'None',msgs:[['u','Schedule focus calls for the afternoon.'],['t','This conflicts with an earlier note preferring mornings. I flagged both for review.']],mems:['m4']},
+    {id:'h4',title:'Weekend hackathon brainstorm',date:'2026-11-08 20:40',proj:'Sparrow',msgs:[['u','We placed second!'],['t','Congratulations. I added it to your history.']],mems:['m9']}],
+   ssec:'General',st:{login:true,standby:true,mode:'Voice',lang:'English (US)',mic:'Built-in microphone',spk:'Built-in speakers',voice:'Charon',sens:60,ret:'After 2 minutes idle',intr:true,model:'gemini-live (selected at build)',extract:true,retention:'Forever',anim:'Full',rm:false,bright:75,trans:'Hidden',micPriv:true,perm:'Ask before saving sensitive facts'},
+   apiTested:null,checking:false,diagErrs:[{d:'2026-12-02 08:14',t:'Voice session closed unexpectedly (simulated)'},{d:'2026-11-30 21:03',t:'Wake-word engine restarted (simulated)'}]};
+
+  cfg = {standby:{sp:.3,glow:.4,core:60,col:'#009DFF',c2:'#00D9FF',w:.3},unlocking:{sp:7,glow:1,core:84,col:'#009DFF',c2:'#00D9FF',w:1,exp:[1.07,1.05,1.12,.94,1.05]},connecting:{sp:1.8,glow:.7,core:70,col:'#009DFF',c2:'#00D9FF',w:.5},listening:{sp:1,glow:.7,core:72,col:'#009DFF',c2:'#00D9FF',w:.6},thinking:{sp:1.5,glow:.6,core:56,col:'#009DFF',c2:'#00D9FF',w:.3,think:1},speaking:{sp:1.2,glow:.95,core:78,col:'#00D9FF',c2:'#00D9FF',w:.8},interrupted:{sp:2.5,glow:.8,core:72,col:'#009DFF',c2:'#00D9FF',w:.9},muted:{sp:.35,glow:.2,core:58,col:'#647E96',c2:'#94AFC5',w:.1},reconnecting:{sp:.7,glow:.4,core:60,col:'#FFB547',c2:'#FFB547',w:.2},error:{sp:.15,glow:.3,core:50,col:'#FF526D',c2:'#FF526D',w:0},sleeping:{sp:3,glow:.1,core:30,col:'#009DFF',c2:'#00D9FF',w:.1,exp:[.85,.85,.85,.85,.85]}};
+  labels = {standby:'STANDING BY',unlocking:'UNLOCKING',connecting:'CONNECTING',listening:'LISTENING',thinking:'THINKING',speaking:'SPEAKING',interrupted:'INTERRUPTED',muted:'MUTED',reconnecting:'RECONNECTING',error:'CONNECTION ERROR',sleeping:'SLEEPING'};
+  caps = {connecting:'Establishing voice session…',listening:'Which Lumen Ledger tasks are due this week?',thinking:'Searching project memory…',speaking:'Two tasks are due: the export dialog and the sync test.',interrupted:'Stopped. Listening.',muted:'Microphone is muted. Tony cannot hear you.',reconnecting:'Connection lost. Restoring session.',error:'Voice session unavailable.'};
+  T = {};
+  componentDidMount(){ this.iv=setInterval(()=>this.tick(),90); this.t0=Date.now(); }
+  componentWillUnmount(){ clearInterval(this.iv); Object.values(this.T).forEach(clearTimeout); }
+  later(k,ms,f){ clearTimeout(this.T[k]); this.T[k]=setTimeout(f,ms); }
+  tick(){
+    const s=this.state; const t=(Date.now()-this.t0)/1000;
+    const live=(s.phase==='active'||s.phase==='unlocking')&&s.view==='core'&&!s.reduce;
+    if(s.onb&&s.obStep===3&&s.micOn){ this.setState({micBars:Array.from({length:16},(_,i)=>({h:6+Math.abs(Math.sin(t*5+i))*Math.random()*38}))}); return; }
+    if(!live) return;
+    const lvl={listening:.4,speaking:.8,interrupted:.5,unlocking:.25,thinking:.07,connecting:.05}[s.cs]||0;
+    const bars=[],N=60;
+    for(let i=0;i<N;i++){ const a=i/N*Math.PI*2; const amp=lvl*(0.35+0.65*Math.abs(Math.sin(i*.55+t*(s.cs==='speaking'?7:4))))*(0.7+0.3*Math.random()); const r0=118,r1=r0+3+amp*58;
+      bars.push({x1:Math.cos(a)*r0,y1:Math.sin(a)*r0,x2:Math.cos(a)*r1,y2:Math.sin(a)*r1}); }
+    let d='M0 14'; for(let x=0;x<=320;x+=8){ const env=Math.sin(x/320*Math.PI); d+=' L'+x+' '+(14+Math.sin(x*.09+t*8)*lvl*13*env*(0.6+0.4*Math.random())).toFixed(1); }
+    this.setState({bars,wave:d});
+  }
+  wake=()=>{ if(this.state.phase!=='standby') return;
+    this.setState({phase:'unlocking',cs:'unlocking',view:'core'});
+    this.later('a',1500,()=>{ this.setState({phase:'active',cs:'connecting'}); this.later('b',1400,()=>{ if(this.state.cs==='connecting') this.setState({cs:'listening'}); }); }); };
+  sleep=()=>{ this.setState({phase:'sleeping',cs:'sleeping',tOpen:false,bars:[],muted:false}); this.later('s',1100,()=>this.setState({phase:'standby',cs:'standby',view:'core',wave:''})); };
+  setCS(k){
+    const s=this.state; Object.values(this.T).forEach(clearTimeout);
+    if(k==='standby'){ if(s.phase==='standby') return; return this.sleep(); }
+    if(k==='unlocking'){ this.setState({phase:'standby',cs:'standby',view:'core',bars:[]}); return this.later('w',80,this.wake); }
+    this.setState({phase:'active',view:'core',cs:k,muted:k==='muted',bars:[]});
+    if(k==='interrupted') this.later('i',800,()=>this.setState({cs:'listening'}));
+    if(k==='connecting') this.later('b',1600,()=>this.setState({cs:'listening'}));
+    if(k==='thinking') this.later('th',2200,()=>this.setState({cs:'speaking'}));
+  }
+  go(v){ this.setState({view:v}); }
+  toast(t){ this.setState({toast:t,memPulse:true}); this.later('toast',3200,()=>this.setState({toast:null,memPulse:false})); }
+  flat(t){ return t; }
+  btnP='background:#009DFF;border:1px solid #009DFF;color:#05080D;font:500 11px JetBrains Mono;letter-spacing:.1em;padding:9px 16px;border-radius:2px';
+  btnS='background:none;border:1px solid #1B344A;color:#94AFC5;font:11px JetBrains Mono;letter-spacing:.08em;padding:8px 12px;border-radius:2px';
+  catList=[['central','Central context'],['projects','Projects'],['devices','Devices & assets'],['prefs','Personal preferences'],['goals','Goals'],['ideas','Ideas & notes'],['knowledge','General knowledge'],['history','Conversation history'],['reading','Reading list (custom)']];
+  catL(id){ const f=this.catList.find(c=>c[0]===id); return f?f[1]:id; }
+  statCol(s){ return {confirmed:'#35D6A0',inferred:'#00D9FF',pending:'#FFB547',archived:'#647E96'}[s]||'#94AFC5'; }
+  toggleV(k,self){ return {isToggle:true,tb:this.state.st[k]?'#009DFF':'#647E96',kx:this.state.st[k]?'25px':'3px',act:()=>this.setState(s=>({st:{...s.st,[k]:!s.st[k]}}))}; }
+  devs0=[
+   {id:'d1',cat:'Home appliances',name:'Kitchen refrigerator',maker:'Samsung',model:null,serial:null,pdate:'2024-03-14',price:'$1,899.00',ws:'2024-03-14',we:'2025-03-14',cov:'Parts and labor, full unit',inv:'INV-DEMO-2291',notes:'Water filter replaced every 6 months.',comps:[{n:'Full unit',r:'2024-03-14 to 2025-03-14',e:'2025-03-14'},{n:'Compressor',r:'2024-03-14 to 2034-03-14',e:'2034-03-14'},{n:'Ice maker',r:'Not provided',e:null}],svc:[{d:'2025-09-20',t:'Filter and door seal inspection'}],cust:[{k:'Location',v:'Kitchen'},{k:'Color',v:'Stainless'}]},
+   {id:'d2',cat:'Computers',name:'Workstation laptop',maker:'Not provided',model:null,serial:null,pdate:'2025-01-10',price:null,ws:null,we:null,cov:null,inv:null,notes:'',comps:[],svc:[],cust:[]},
+   {id:'d3',cat:'Smartphones',name:'Primary phone',maker:'Not provided',model:null,serial:null,pdate:null,price:null,ws:null,we:null,cov:null,inv:null,notes:'',comps:[],svc:[],cust:[]},
+   {id:'d4',cat:'Vehicles',name:'Family car',maker:'Not provided',model:null,serial:null,pdate:null,price:null,ws:null,we:null,cov:null,inv:null,notes:'Service every 10,000 km.',comps:[],svc:[{d:'2026-08-02',t:'Oil change'}],cust:[]}];
+  pdata={
+   p1:{Overview:[{t:'Local-first bookkeeping for freelancers',m:'Invoices, expenses and tax estimates stored on-device with optional sync.'}],Objectives:[{t:'Closed beta by end of January',m:'20 freelancers invited.',s:'IN PROGRESS',c:'#00D9FF'}],Requirements:[{t:'Works fully offline',m:'No feature may require a connection.'},{t:'CSV and PDF export',m:'Invoices and yearly summaries.'}],Architecture:[{t:'Desktop shell over a local SQLite store',m:'Sync layer is an append-only change log.'}],'Tech stack':[{t:'Tauri',m:'Desktop shell'},{t:'React + TypeScript',m:'Interface'},{t:'SQLite',m:'Storage'}],Milestones:[{t:'Prototype',m:'Complete 2026-09-30',s:'DONE',c:'#35D6A0'},{t:'Closed beta',m:'Due 2027-01-31',s:'ACTIVE',c:'#00D9FF'}],Tasks:[{t:'Export dialog',m:'Due this week',s:'OPEN',c:'#FFB547'},{t:'Sync test suite',m:'Due this week',s:'OPEN',c:'#FFB547'}],Decisions:[{t:'SQLite over Postgres',m:'3 Nov · offline use outweighs multi-user editing.'}],'Issues & blockers':[{t:'Sync conflict on duplicate invoices',m:'Reproduced twice.',s:'BLOCKER',c:'#FF526D'}],'Dev history':[{t:'Added invoice templates',m:'2026-11-27'},{t:'Switched storage to SQLite',m:'2026-11-03'}],Roadmap:[{t:'Multi-currency',m:'After beta'},{t:'Bank import',m:'Later'}],Resources:[{t:'Repository',m:'github.com/example/lumen-ledger (fictional)'}],Conversations:[{t:'Lumen Ledger database decision',m:'2026-11-03'}]},
+   p2:{Overview:[{t:'Voice notes that sort themselves',m:'Built in 48 hours. Placed second.'}],Objectives:[{t:'Decide whether to continue',m:'Pending feedback from judges.',s:'OPEN',c:'#FFB547'}],'Dev history':[{t:'Hackathon submission',m:'2026-11-08'}]},
+   p3:{Overview:[{t:'Orbital mechanics visualizer',m:'Only an idea so far.'}]}};
+  tabs=['Overview','Objectives','Requirements','Architecture','Tech stack','Milestones','Tasks','Decisions','Issues & blockers','Dev history','Roadmap','Resources','Conversations'];
+  sw(k,label,desc,type,extra){ return Object.assign({label,desc,type},extra||{}); }
+  renderVals(){
+    const s=this.state, c=this.cfg[s.cs]||this.cfg.standby, st=s.st;
+    const active=s.phase==='active', stby=s.phase==='standby', ui=active, isCore=s.view==='core';
+    const sp=s.reduce?0:c.sp*(st.anim==='Subtle'?.5:1), dur=b=>sp?(b/sp).toFixed(2):9999, ex=c.exp||[1,1,1,1,1];
+    const bright=.4+st.bright/100*.6;
+    const nav=[['core','Core','M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6'],['text','Text mode','M4 6h16M4 12h16M4 18h10'],['memory','Memory','M12 3l9 5l-9 5l-9-5zM3 13l9 5l9-5'],['context','Central context','M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8M4 20c0-4 4-6 8-6s8 2 8 6'],['projects','Projects','M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],['devices','Devices & assets','M3 5h18v11H3zM8 20h8M12 16v4'],['history','History','M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16M12 8v4l3 2'],['diag','Diagnostics','M3 12h4l3-7l4 14l3-7h4'],['settings','Settings','M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6'],['spec','Design spec','M8 4L3 12l5 8M16 4l5 8l-5 8']].map(n=>({label:n[1],d:n[2],go:()=>this.go(n[0]),bg:s.view===n[0]?'#101D2B':'transparent',bar:s.view===n[0]?'#009DFF':'transparent',fg:s.view===n[0]?'#00D9FF':'#647E96'}));
+    const vw={}; ['core','text','memory','context','projects','devices','history','settings','diag','spec'].forEach(k=>vw[k]=s.view===k&&!stby&&(k!=='core'||true)); 
+    if(!active) Object.keys(vw).forEach(k=>vw[k]=false), vw.core=(s.phase!=='standby');
+    const conn={standby:['#647E96','OFFLINE · STANDBY'],unlocking:['#FFB547','STARTING'],connecting:['#FFB547','CONNECTING'],reconnecting:['#FFB547','RECONNECTING'],error:['#FF526D','DISCONNECTED'],sleeping:['#647E96','SLEEPING']}[s.cs]||['#35D6A0','GEMINI LIVE · CONNECTED'];
+    const mkMsg=m=>({who:m.role==='u'?'YOU':'TONY',rc:m.role==='u'?'#94AFC5':'#00D9FF',time:m.time,text:m.t,mem:m.mem,isTony:m.role==='t'});
+    const msgs=s.msgs.map(mkMsg);
+    const tm=s.msgs.map((m,i)=>Object.assign(mkMsg(m),{copy:()=>{navigator.clipboard&&navigator.clipboard.writeText(m.t).catch(()=>{});this.setState({copied:i});this.later('cp',1400,()=>this.setState({copied:null}));},copyLabel:s.copied===i?'COPIED':'COPY RESPONSE'})).filter(m=>!s.tq||m.text.toLowerCase().includes(s.tq.toLowerCase()));
+    const send=()=>{ const t=s.draft.trim(); if(!t||s.typing) return; const now=new Date().toTimeString().slice(0,5);
+      this.setState(p=>({msgs:[...p.msgs,{role:'u',t,time:now}],draft:'',typing:true}));
+      this.later('rep',1400,()=>this.setState(p=>({typing:false,msgs:[...p.msgs,{role:'t',t:'Understood. (Simulated reply: a real response would stream from Gemini.)',time:now}]}))); };
+    // memory
+    const rawRecs=s.mem.filter(r=>(s.cat==='all'||r.cat===s.cat)&&(s.mf==='all'||r.status===s.mf)&&(s.mf==='archived'||r.status!=='archived'||false)&&(!s.mq||(r.title+r.body+r.source+r.rel).toLowerCase().includes(s.mq.toLowerCase())));
+    const recs=rawRecs.map(r=>({title:r.title,snip:r.body,status:r.status.toUpperCase(),sc:this.statCol(r.status),catL:this.catL(r.cat).toUpperCase(),updated:r.updated,bg:s.sel===r.id?'#0A121E':'transparent',go:()=>this.setState({sel:r.id,editing:false})}));
+    const cats=[['all','All memory']].concat(this.catList).map(c=>({label:c[1],n:c[0]==='all'?s.mem.filter(r=>r.status!=='archived').length:s.mem.filter(r=>r.cat===c[0]&&r.status!=='archived').length,bg:s.cat===c[0]?'#101D2B':'transparent',bar:s.cat===c[0]?'#009DFF':'transparent',fg:s.cat===c[0]?'#E1F2FF':'#94AFC5',go:()=>this.setState({cat:c[0]})}));
+    const mfs=['all','confirmed','inferred','pending','archived'].map(f=>({label:f.toUpperCase(),bd:s.mf===f?'#009DFF':'#1B344A',fg:s.mf===f?'#00D9FF':'#647E96',go:()=>this.setState({mf:f})}));
+    const sel=s.mem.find(r=>r.id===s.sel); const hasSel=!!sel;
+    const selV=sel?Object.assign({},sel,{catL:this.catL(sel.cat).toUpperCase(),status:sel.status.toUpperCase(),sc:this.statCol(sel.status)}):{};
+    const setMem=(id,f)=>this.setState(p=>({mem:p.mem.map(r=>r.id===id?f(r):r)}));
+    const today='2026-12-05';
+    const saveNewRec=()=>{ const id='m'+(s.mem.length+1+Math.floor(Math.random()*100)); this.setState(p=>({mem:[{id,cat:p.newCat,title:p.newTitle,body:p.newBody||'No detail.',source:'Created manually',created:today,updated:today,rel:'None',status:'confirmed',vers:[{v:'v1',d:today,t:'Created manually'}]},...p.mem],newOpen:false,newTitle:'',newBody:'',dup:null,sel:id,cat:'all'})); this.toast('Memory saved · '+s.newTitle); };
+    const emptyCat=s.cat==='reading'&&!s.mq;
+    // context
+    const groups=[...new Set(s.ctx.map(i=>i.g))].map(g=>({name:g.toUpperCase(),items:s.ctx.filter(i=>i.g===g).map(i=>({label:i.label,value:i.value,kind:i.kind.toUpperCase(),kc:i.kind==='Provided'?'#35D6A0':'#00D9FF',src:i.src,editing:s.ctxEdit===i.id,notEditing:s.ctxEdit!==i.id,inferred:i.kind==='Inferred',editLabel:i.kind==='Inferred'?'CORRECT':'EDIT',
+      edit:()=>this.setState({ctxEdit:i.id,ctxEditText:i.value==='Not provided'?'':i.value}),
+      save:()=>this.setState(p=>({ctx:p.ctx.map(x=>x.id===i.id?{...x,value:p.ctxEditText||'Not provided',kind:'Provided',src:'Edited by you'}:x),ctxEdit:null,ctxHist:[{d:today,t:i.label+' updated by you'},...p.ctxHist]})),
+      confirm:()=>this.setState(p=>({ctx:p.ctx.map(x=>x.id===i.id?{...x,kind:'Provided',src:x.src+' · confirmed'}:x),ctxHist:[{d:today,t:i.label+' confirmed as fact'},...p.ctxHist]}))}))}));
+    // projects
+    const pcol=x=>({Active:'#35D6A0',Paused:'#FFB547',Idea:'#00D9FF',Archived:'#647E96'}[x]||'#94AFC5');
+    const pshow=s.projs.filter(p=>(s.pf==='All'||p.status===s.pf)&&(!s.pq||(p.name+p.desc).toLowerCase().includes(s.pq.toLowerCase())));
+    const cp=s.projs.find(p=>p.id===s.psel); const prowsRaw=cp?((this.pdata[cp.id]||{})[s.ptab]||[]):[];
+    // devices
+    const wst=(e)=>!e?['Not provided','#647E96']:(e<today?['Expired','#FFB547']:['Active','#35D6A0']);
+    const dcsL=['All','Computers','Smartphones','Home appliances','Electronics','Vehicles','Other'];
+    const devsShow=this.devs0.filter(d=>s.dcat==='All'||d.cat===s.dcat);
+    const cd=this.devs0.find(d=>d.id===s.dsel); const NP=v=>v?{v,c:'#E1F2FF'}:{v:'Not provided',c:'#647E96'};
+    const dfacts=cd?[['DEVICE',cd.name],['MANUFACTURER',cd.maker==='Not provided'?null:cd.maker],['MODEL NUMBER',cd.model],['SERIAL NUMBER',cd.serial],['PURCHASE DATE',cd.pdate],['PURCHASE PRICE',cd.price],['WARRANTY START',cd.ws],['WARRANTY EXPIRY',cd.we],['COVERAGE',cd.cov],['INVOICE',cd.inv]].map(f=>({k:f[0],v:NP(f[1]).v,c:NP(f[1]).c})):[];
+    // history
+    const cs_=s.convs.filter(c=>!s.hq||(c.title+c.proj+c.msgs.join(' ')).toLowerCase().includes(s.hq.toLowerCase()));
+    const cc=s.convs.find(c=>c.id===s.hsel);
+    // settings
+    const T_=(k,l,d)=>Object.assign({label:l,desc:d,isToggle:true},this.toggleV(k));
+    const Sel=(k,l,d,o)=>({label:l,desc:d,isSelect:true,val:st[k],act:()=>this.setState(p=>({st:{...p.st,[k]:o[(o.indexOf(p.st[k])+1)%o.length]}}))});
+    const Sld=(k,l,d)=>({label:l,desc:d,isSlider:true,num:st[k],act:e=>{const v=+e.target.value;this.setState(p=>({st:{...p.st,[k]:v}}));}});
+    const Btn=(l,d,v,act,danger)=>({label:l,desc:d,isBtn:true,val:v,act,btnStyle:this.btnS+(danger?';border-color:#FF526D;color:#FF526D':'')});
+    const Inf=(l,d,v,ic)=>({label:l,desc:d,isInfo:true,val:v,ic:ic||'#94AFC5'});
+    const secs={
+     General:[T_('login','Start Tony on system login',''),T_('standby','Start in standby mode','Tony waits for the wake word.'),Sel('mode','Default interaction mode','',['Voice','Text']),Sel('lang','Preferred language','',['English (US)','English (UK)','Español','Français'])],
+     Voice:[Sel('mic','Microphone','',['Built-in microphone','USB headset']),Sel('spk','Speaker','',['Built-in speakers','USB headset']),Sel('voice','Gemini voice','',['Charon','Puck','Kore','Aoede']),Sld('sens','Wake-word sensitivity','Higher catches more, with more false wakes.'),Sel('ret','Automatic return to standby','',['After 2 minutes idle','After 10 minutes idle','Never']),T_('intr','Allow interruptions','Speaking stops when you talk.'),Btn('Audio test','Play a tone and show microphone level.','RUN TEST',()=>{this.setState({onb:true,obStep:3});})],
+     'AI connection':[Inf('Gemini credential','Stored in the system keychain at build time.','••••••••••••3F9Q'),Sel('model','Model','',['gemini-live (selected at build)']),Btn('Connection test','',s.apiTested===null?'TEST':s.apiTested?'CONNECTED ✓':'FAILED — RETRY',()=>{this.setState({apiTested:'wait'});this.later('at',900,()=>this.setState(p=>({apiTested:!(p.apiTested===false)?false:true})));}),Inf('Usage','','Unavailable'),Inf('Session status','',conn[1],conn[0])],
+     Memory:[T_('extract','Automatic memory extraction','Tony saves facts during conversation.'),Sel('retention','Conversation retention','',['Forever','1 year','90 days']),Btn('Memory export','JSON archive of all records.','EXPORT',()=>this.toast('Memory exported (simulated)')),Btn('Backup and restore','','BACK UP',()=>this.toast('Backup created (simulated)')),Btn('Delete all memory','Permanently removes every record.','DELETE…',()=>this.setState({confirm:{k:'allmem'}}),true)],
+     Appearance:[Sel('anim','Animation intensity','',['Full','Subtle']),T_('rm','Reduced motion','Stops ring rotation and audio bars.'),Sld('bright','Core brightness',''),Sel('trans','Transcript visibility','',['Hidden','Shown on wake'])],
+     'Privacy and security':[T_('micPriv','Microphone privacy indicator','Always show when the microphone is live.'),Inf('Local data storage','','On this device only'),Btn('Credential management','','REMOVE KEY…',()=>this.toast('Credential removal (simulated)'),true),Sel('perm','Memory permissions','',['Ask before saving sensitive facts','Save automatically','Never save sensitive facts']),Btn('Clear conversation history','','CLEAR…',()=>this.setState({confirm:{k:'clearhist'}}),true),Btn('Delete personal data','','DELETE…',()=>this.setState({confirm:{k:'allmem'}}),true)]};
+    // onboarding
+    const OB=[['Welcome to Tony','A voice-first personal assistant that remembers. Setup takes about two minutes.',0],['Your name','What should Tony call you?',0],['Gemini connection','Add your Gemini API credential. It appears masked.',0],['Test microphone','Speak and watch the level.',1],['Test speaker','Confirm you can hear Tony.',1],['Wake word','Check that “Hey, Tony” is detected.',1],['Privacy and memory','Choose what Tony may keep. You can change this later.',0],['Initialize Tony','Everything is ready. Tony will start in standby.',0]];
+    const ob=OB[s.obStep]||OB[0];
+    const apiRes=s.apiRes;
+    const cfm={allmem:['DELETE ALL MEMORY','This permanently removes every memory record. It cannot be undone.','DELETE ALL'],clearhist:['CLEAR HISTORY','All saved conversations will be removed. Extracted memories remain.','CLEAR'],mem:['DELETE MEMORY','This record and its version history will be permanently deleted.','DELETE'],conv:['DELETE CONVERSATION','The transcript is removed. Memories extracted from it remain.','DELETE'],proj:['ARCHIVE PROJECT','The project moves to Archived. You can restore it later.','ARCHIVE']}[(s.confirm||{}).k]||['','',''];
+    const cfYes=()=>{ const k=s.confirm.k,id=s.confirm.id;
+      if(k==='mem') this.setState(p=>({mem:p.mem.filter(r=>r.id!==id),sel:null}));
+      if(k==='allmem') this.setState({mem:[],sel:null});
+      if(k==='clearhist') this.setState({convs:[],hsel:null});
+      if(k==='conv') this.setState(p=>({convs:p.convs.filter(c=>c.id!==id),hsel:null}));
+      if(k==='proj') this.setState(p=>({projs:p.projs.map(x=>x.id===id?{...x,status:'Archived'}:x),psel:null}));
+      this.setState({confirm:null}); };
+    const showErr=s.cs==='error'&&active;
+    const stateKeys=['standby','unlocking','connecting','listening','thinking','speaking','interrupted','muted','reconnecting','error','sleeping'];
+    const dr=s.tOpen&&isCore&&active;
+    const diagRows=[['Application version','0.1.0-mvp','ok'],['Voice connection',conn[1].replace('GEMINI LIVE · ',''),s.cs==='error'?'bad':(active?'ok':'idle')],['Microphone',s.muted?'Muted':'Available (simulated)',s.muted?'warn':'ok'],['Speaker','Available (simulated)','ok'],['Wake-word engine','Running (simulated)','ok'],['Memory database','Healthy (simulated)','ok'],['Memory records',String(s.mem.length),'ok'],['Network','Online (simulated)','ok'],['Session latency','Unavailable','idle'],['CPU usage','Unavailable','idle'],['Memory usage','Unavailable','idle']].map(r=>({k:r[0],v:r[1],c:{ok:'#35D6A0',bad:'#FF526D',warn:'#FFB547',idle:'#647E96'}[r[2]],tc:r[1]==='Unavailable'?'#647E96':'#E1F2FF'}));
+    return {
+     gridOp:stby?.12:.3*bright, coreTop:isCore||stby?'44%':'44%', coreScale:isCore||stby?(dr?.88:1):.5, coreOp:isCore||stby?1:0,
+     col:c.col,col2:c.c2,glow:c.glow*bright*(stby?1:1),coreR:c.core,coreWhite:c.w*bright,thinkOp:c.think?1:0,
+     d1:dur(60),d2:dur(42),d3:dur(95),d4:dur(26),d5:dur(34),play:sp?'running':'paused',s1:ex[0],s2:ex[1],s3:ex[2],s4:ex[3],s5:ex[4],bars:s.bars,wave:s.wave||'M0 14 L320 14',
+     sbOp:stby?1:0,sbPE:stby?'auto':'none',uiOp:ui?1:0,topT:ui?'none':'translateY(-30px)',railT:ui?'none':'translateX(-60px)',dockT:ui?'none':'translateY(40px)',
+     connCol:conn[0],connLabel:conn[1],memPulse:s.memPulse?1:.5,memCount:s.mem.length,nav,vw,
+     coreRight:dr?'380px':'0px',drawerT:dr?'none':'translateX(100%)',labelCol:s.cs==='error'?'#FF526D':s.cs==='muted'?'#94AFC5':s.cs==='reconnecting'?'#FFB547':'#00D9FF',stateLabel:this.labels[s.cs],caption:this.caps[s.cs]||'',
+     dockBtn:'background:#080E17;border:1px solid #1B344A;color:#94AFC5;font:11px JetBrains Mono;letter-spacing:.1em;padding:11px 16px;border-radius:2px',
+     muteBd:s.muted?'#FFB547':'#1B344A',muteFg:s.muted?'#FFB547':'#94AFC5',muteLabel:s.muted?'UNMUTE':'MUTE',intOp:s.cs==='speaking'?1:.35,trBd:s.tOpen?'#009DFF':'#1B344A',
+     toggleMute:()=>{ const m=!s.muted; this.setState({muted:m,cs:m?'muted':'listening'}); },
+     interrupt:()=>{ if(s.cs==='speaking'){ this.setState({cs:'interrupted'}); this.later('i',800,()=>this.setState({cs:'listening'})); } },
+     goText:()=>this.go('text'),toggleT:()=>this.setState({tOpen:!s.tOpen}),sleep:this.sleep,wake:this.wake,msgs,
+     toastOn:!!s.toast,toastText:s.toast,toastR:'24px',viewMem:()=>this.go('memory'),
+     showErr,retry:()=>this.setCS('connecting'),goDiag:()=>this.go('diag'),showRecon:s.cs==='reconnecting'&&active,btnP:this.btnP,btnS:this.btnS,
+     // text
+     tq:s.tq,setTq:e=>this.setState({tq:e.target.value}),goCore:()=>this.go('core'),tmsgs:tm,noTmsgs:tm.length===0,typing:s.typing,draft:s.draft,setDraft:e=>this.setState({draft:e.target.value}),draftKey:e=>{if(e.key==='Enter'){this.setState({draft:e.target.value},send);}},send,stopTyping:()=>{clearTimeout(this.T.rep);this.setState({typing:false});},
+     // memory
+     cats,mfs,recs,noRecs:recs.length===0,emptyTitle:emptyCat?'This category is empty':'No memories match',emptySub:emptyCat?'Custom categories start empty.':'Try a different search or filter.',
+     mq:s.mq,setMq:e=>this.setState({mq:e.target.value}),openNew:()=>this.setState({newOpen:true,dup:null}),
+     hasSel,noSel:!hasSel,sel:selV,selVers:sel?sel.vers:[],selConflict:!!(sel&&sel.conflict),selUnconf:!!(sel&&sel.status!=='confirmed'&&sel.status!=='archived'),editing:s.editing,notEditing:!s.editing,editText:s.editText,setEdit:e=>this.setState({editText:e.target.value}),
+     archLabel:sel&&sel.status==='archived'?'RESTORE':'ARCHIVE',
+     startEdit:()=>sel&&this.setState({editing:true,editText:sel.body}),
+     saveEdit:()=>{ const n=sel.vers.length+1; setMem(sel.id,r=>({...r,body:s.editText,updated:today,vers:[{v:'v'+n,d:today,t:'Edited by you'},...r.vers]})); this.setState({editing:false}); this.toast('Memory updated · '+sel.title); },
+     confirmMem:()=>setMem(sel.id,r=>({...r,status:'confirmed',updated:today,vers:[{v:'v'+(r.vers.length+1),d:today,t:'Confirmed by you'},...r.vers]})),
+     archiveMem:()=>setMem(sel.id,r=>({...r,status:r.status==='archived'?'confirmed':'archived'})),
+     exportMem:()=>this.toast('Exported “'+sel.title+'” as JSON (simulated)'),delMem:()=>this.setState({confirm:{k:'mem',id:sel.id}}),
+     resolveA:()=>setMem('m4',r=>({...r,conflict:false,status:'confirmed',body:'Prefers mornings for focused meetings.',vers:[{v:'v2',d:today,t:'Conflict resolved: mornings'},...r.vers]})),
+     resolveB:()=>setMem('m4',r=>({...r,conflict:false,status:'confirmed',body:'Prefers afternoons for focused meetings.',updated:today,vers:[{v:'v2',d:today,t:'Conflict resolved: afternoons'},...r.vers]})),
+     newOpen:s.newOpen,newTitle:s.newTitle,newBody:s.newBody,setNT:e=>this.setState({newTitle:e.target.value,dup:null}),setNB:e=>this.setState({newBody:e.target.value}),newCatL:this.catL(s.newCat),
+     cycleNC:()=>{ const ids=this.catList.map(c=>c[0]); this.setState({newCat:ids[(ids.indexOf(s.newCat)+1)%ids.length]}); },
+     closeNew:()=>this.setState({newOpen:false,dup:null}),dupWarn:!!s.dup,dupTitle:s.dup?s.dup.title:'',openDup:()=>this.setState({newOpen:false,sel:s.dup.id,cat:'all',dup:null}),saveAnyway:saveNewRec,
+     saveNew:()=>{ if(!s.newTitle.trim()) return; const d=s.mem.find(r=>r.title.toLowerCase().slice(0,12)===s.newTitle.toLowerCase().slice(0,12)); if(d) this.setState({dup:d}); else saveNewRec(); },
+     // context
+     ctxGroups:groups,ctxEditText:s.ctxEditText,setCtxEdit:e=>this.setState({ctxEditText:e.target.value}),ctxHist:s.ctxHist,
+     // projects
+     noProj:!cp,hasProj:!!cp,pq:s.pq,setPq:e=>this.setState({pq:e.target.value}),
+     pfs:['All','Active','Paused','Idea','Archived'].map(f=>({label:f.toUpperCase(),bd:s.pf===f?'#009DFF':'#1B344A',fg:s.pf===f?'#00D9FF':'#647E96',go:()=>this.setState({pf:f})})),
+     projs:pshow.map(p=>({name:p.name,cat:p.cat,desc:p.desc,status:p.status.toUpperCase(),sc:pcol(p.status),mile:p.mile,updated:p.updated,go:()=>this.setState({psel:p.id,ptab:'Overview'})})),noProjs:pshow.length===0,
+     newProj:()=>{ const n=s.projs.length+1; this.setState(p=>({projs:[{id:'p'+(100+n),name:'Untitled project '+n,cat:'PERSONAL',desc:'New project. Tell Tony what it is.',status:'Idea',mile:'Not recorded',updated:today},...p.projs]})); this.toast('Project created'); },
+     closeProj:()=>this.setState({psel:null}),cp:cp?{name:cp.name,status:cp.status.toUpperCase(),sc:pcol(cp.status)}:{},archiveProj:()=>this.setState({confirm:{k:'proj',id:s.psel}}),
+     ptabs:this.tabs.map(t=>({label:t,bar:s.ptab===t?'#009DFF':'transparent',fg:s.ptab===t?'#E1F2FF':'#647E96',go:()=>this.setState({ptab:t})})),
+     prows:prowsRaw.map(r=>({t:r.t,m:r.m,s:r.s||'',sc:r.c||'#647E96'})),noProws:prowsRaw.length===0,ptab:s.ptab,
+     // devices
+     dcs:dcsL.map(f=>({label:f.toUpperCase(),bd:s.dcat===f?'#009DFF':'#1B344A',fg:s.dcat===f?'#00D9FF':'#647E96',go:()=>this.setState({dcat:f})})),
+     devs:devsShow.map(d=>({cat:d.cat.toUpperCase(),name:d.name,maker:d.maker,warn:wst(d.we)[0].toUpperCase(),wc:wst(d.we)[1],bg:s.dsel===d.id?'#101D2B':'#0A121E',bd:s.dsel===d.id?'#009DFF':'#1B344A',go:()=>this.setState({dsel:d.id,customAdded:0})})),
+     hasDev:!!cd,cd:cd||{},dfacts,dwar:cd?cd.comps.map(w=>({n:w.n,r:w.r,s:wst(w.e)[0].toUpperCase(),c:wst(w.e)[1]})):[],
+     dsvc:cd?cd.svc:[],noSvc:!!cd&&cd.svc.length===0,dcust:cd?cd.cust.concat(Array.from({length:s.customAdded},(_,i)=>({k:'Custom field '+(i+1),v:'Not provided'}))):[],
+     addField:()=>this.setState({customAdded:s.customAdded+1}),
+     // history
+     hq:s.hq,setHq:e=>this.setState({hq:e.target.value}),convs:cs_.map(c=>({title:c.title,date:c.date,proj:c.proj,bg:s.hsel===c.id?'#101D2B':'transparent',go:()=>this.setState({hsel:c.id})})),noConvs:cs_.length===0,
+     hasConv:!!cc,cc:cc||{},ccMsgs:cc?cc.msgs.map(m=>({who:m[0]==='u'?'YOU':'TONY',rc:m[0]==='u'?'#94AFC5':'#00D9FF',time:cc.date.slice(11),text:m[1]})):[],
+     ccMems:cc?cc.mems.map(id=>{const r=s.mem.find(x=>x.id===id);return {title:r?r.title:'(deleted)',go:()=>r&&this.setState({view:'memory',sel:id,cat:'all'})};}):[],noCcMems:!!cc&&cc.mems.length===0,
+     exportConv:()=>this.toast('Transcript exported (simulated)'),delConv:()=>this.setState({confirm:{k:'conv',id:s.hsel}}),
+     // settings
+     ssecs:Object.keys(secs).map(k=>({label:k,bg:s.ssec===k?'#101D2B':'transparent',bar:s.ssec===k?'#009DFF':'transparent',fg:s.ssec===k?'#E1F2FF':'#94AFC5',go:()=>this.setState({ssec:k})})),ssec:s.ssec.toUpperCase(),ctrls:secs[s.ssec],
+     replayOnb:()=>this.setState({onb:true,obStep:0,apiRes:null,apiTry:0}),
+     // diag
+     diag:diagRows,errs:s.diagErrs,noErrs:s.diagErrs.length===0,checkLabel:s.checking?'CHECKING…':'RUN CHECKS',runChecks:()=>{this.setState({checking:true});this.later('ck',1000,()=>this.setState({checking:false}));},
+     // spec
+     tokens:[['bg/main','#05080D'],['bg/secondary','#080E17'],['surface','#0A121E'],['surface/elevated','#101D2B'],['accent/primary','#009DFF'],['accent/cyan','#00D9FF'],['text/primary','#E1F2FF'],['text/secondary','#94AFC5'],['text/muted','#647E96'],['border/subtle','#1B344A'],['success','#35D6A0'],['warning','#FFB547'],['error','#FF526D']].map(t=>({name:t[0],hex:t[1]})),
+     specStates:[['standby','Rings 0.3×, glow 40%, grid 12%. No audio loop.'],['unlocking','1.5s. Rings 7×, scale out 5–12%, core white-hot. UI emerges at 1.5s over 0.9s.'],['connecting','Rings 1.8×; ring layers stagger.'],['listening','1×, blue; 60 radial bars follow mic amplitude.'],['thinking','1.5×, small bright arc spins inside a dim core.'],['speaking','Cyan, bars follow output amplitude, glow 95%.'],['interrupted','Bars cut instantly, 0.8s flash, returns to listening.'],['muted','Gray ring colors, 0.35×, glow 20%, MUTED label.'],['reconnecting','Amber rings, UI stays; banner only.'],['error','Red, rings near-still, card with retry.'],['sleeping','Rings contract to 85%, UI retracts, 1.1s to standby.']].map(a=>({k:a[0],v:a[1]})),
+     specSim:[['Wake word','Button. Real: on-device keyword engine → wake().'],['Audio amplitude','Math.sin + noise. Real: AnalyserNode on mic and output → bars.'],['Gemini Live session','State switcher. Real: WebSocket lifecycle → core state.'],['Replies and transcript','Canned text. Real: streamed Gemini events.'],['Memory records','In-memory array. Real: SQLite reads/writes.'],['Duplicate/conflict detection','Title-prefix match. Real: embedding or rule engine.'],['API key test','Fails then succeeds. Real: Gemini ping.'],['Diagnostics','Mock values; “Unavailable” rows stay until measured.']].map(a=>({k:a[0],v:a[1]})),
+     // proto panel
+     showSw:!s.onb,swOpen:s.swOpen,swLeft:s.view==='core'||stby?'76px':'76px',swIcon:s.swOpen?'–':'+',toggleSw:()=>this.setState({swOpen:!s.swOpen}),
+     states:stateKeys.map(k=>({label:k.toUpperCase(),go:()=>this.setCS(k),bg:s.cs===k?'#101D2B':'transparent',bd:s.cs===k?'#009DFF':'#1B344A',fg:s.cs===k?'#00D9FF':'#94AFC5'})),
+     swBtn:'background:none;border:1px solid #1B344A;color:#94AFC5;font:10px JetBrains Mono;padding:6px;text-align:left;border-radius:2px',
+     saveMemDemo:()=>this.toast('Memory saved · Prefers concise answers'),toggleReduce:()=>this.setState({reduce:!s.reduce,bars:[]}),reduceLabel:s.reduce?'ON':'OFF',
+     // confirm
+     confirm:!!s.confirm,cfTitle:cfm[0],cfBody:cfm[1],cfAct:cfm[2],cfNo:()=>this.setState({confirm:null}),cfYes,
+     // onboarding
+     onb:s.onb,obDots:OB.map((_,i)=>({c:i<=s.obStep?'#009DFF':'#1B344A'})),obN:s.obStep+1,obTitle:ob[0].toUpperCase(),obBody:ob[1],obSkippable:ob[2]===1,
+     ob1:s.obStep===1,ob2:s.obStep===2,ob3:s.obStep===3,ob4:s.obStep===4,ob5:s.obStep===5,ob6:s.obStep===6,
+     userName:s.userName,setUserName:e=>this.setState({userName:e.target.value}),apiKey:s.apiKey,setApiKey:e=>this.setState({apiKey:e.target.value}),
+     testApi:()=>{ this.setState({apiRes:'wait'}); this.later('api',900,()=>this.setState(p=>({apiRes:p.apiTry%2===0?'fail':'ok',apiTry:p.apiTry+1}))); },
+     apiMsg:apiRes==='wait'?'Testing…':apiRes==='fail'?'Connection failed: credential rejected (simulated). Check the key and retry.':apiRes==='ok'?'Connected ✓ (simulated)':'',apiCol:apiRes==='fail'?'#FF526D':apiRes==='ok'?'#35D6A0':'#94AFC5',
+     micBtn:s.micOn?'STOP TEST':'START MICROPHONE TEST',testMic:()=>this.setState({micOn:!s.micOn,micBars:s.micOn?[]:s.micBars}),micBars:s.micBars.length?s.micBars:Array.from({length:16},()=>({h:4})),
+     testSpk:()=>this.setState({spkMsg:'Tone played (simulated)'}),spkMsg:s.spkMsg,testWake:()=>this.setState({wakeMsg:'Detected “Hey, Tony” ✓ (simulated)'}),wakeMsg:s.wakeMsg,
+     obPriv:[T_('extract','Let Tony save memories automatically',''),T_('micPriv','Show a microphone-live indicator','')].map(x=>({label:x.label==='Let Tony save memories automatically'?x.label:'Show a microphone-live indicator',tb:x.tb,kx:x.kx,act:x.act})),
+     obBackOp:s.obStep===0?0:1,obNextLabel:s.obStep===7?'INITIALIZE':'CONTINUE',
+     obBack:()=>s.obStep>0&&this.setState({obStep:s.obStep-1,micOn:false}),
+     obNext:()=>{ if(s.obStep===7){ this.setState({onb:false,micOn:false}); if(s.phase==='standby') this.later('go',500,this.wake); } else this.setState({obStep:s.obStep+1,micOn:false}); }
+    };
+  }
+}
+</script>
+</body>
+</html>

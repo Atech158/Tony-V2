@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=78"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "tony-backend"
+version = "0.2.0"
+requires-python = ">=3.11,<3.15"
+dependencies = ["pydantic>=2.11,<3", "google-genai>=1.50,<2", "sounddevice>=0.5.3,<0.6", "numpy>=2.2,<3", "keyring>=25.6,<26", "platformdirs>=4.3,<5", "psutil>=7,<8", "aiohttp>=3.12,<4", "python-dateutil>=2.9,<3"]
+[project.optional-dependencies]
+dev = ["pytest>=8.4,<10", "pytest-asyncio>=1.2,<2", "pyinstaller>=6.16,<7", "ruff>=0.14,<1"]
+wakeword = ["onnxruntime>=1.23,<2", "vosk==0.3.42"]
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["tony*"]
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

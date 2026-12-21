@@ -2,3 +2,17 @@
 .jarvis/
 node_modules/
 .DS_Store
+.venv/
+__pycache__/
+.pytest_cache/
+dist/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/binaries/
+test-results/
+playwright-report/
+backend/models/*.zip
+backend/models/*.onnx
+backend/models/*.dylib
+backend/models/vosk*/
+*.egg-info/
+.ruff_cache/

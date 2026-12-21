@@ -7,7 +7,7 @@ import { skydiveClient } from './skydive.js';
 import { macApprovals } from './mac-approvals.js';
 
 const port = Number(process.env.PORT || 3000);
-const openbot = openBotClient({ url: process.env.OPENBOT_URL, key: process.env.OPENBOT_API_KEY, organization: process.env.OPENBOT_ORG });
+const openbot = openBotClient({ url: process.env.OPENBOT_URL, key: process.env.OPENBOT_API_KEY, organization: process.env.OPENBOT_ORG, installToken: process.env.JARVIS_OPENBOT_INSTALL_TOKEN });
 const files = await projectFiles(process.env.JARVIS_PROJECT_ROOT, resolve('.jarvis', 'history'));
 const mac = process.platform === 'darwin' && process.env.OPENSKYDIVE_MCP_TOKEN
   ? macApprovals(skydiveClient({

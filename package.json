@@ -3,5 +3,5 @@
   "private": true,
   "type": "module",
   "engines": { "node": ">=24" },
-  "scripts": { "start": "node --env-file-if-exists=.env src/server.js", "test": "node --test", "check": "node --check src/server.js && node --check public/app.js && node --check public/voice.js" }
+  "scripts": { "start": "node --env-file-if-exists=.env scripts/launch.js", "dev": "node --env-file-if-exists=.env src/server.js", "test": "node --test", "check": "node --check scripts/launch.js && node --check src/server.js && node --check public/app.js && node --check public/voice.js" }
 }

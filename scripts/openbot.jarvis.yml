@@ -1,0 +1,11 @@
+services:
+  server:
+    volumes:
+      - ./examples/personal:/jarvis-openbot-personal:ro
+    environment:
+      OPENBOT_EDITION: personal
+      OPENBOT_SINGLE_USER: "true"
+      OPENBOT_ONE_COMPUTER_EACH: "false"
+      OPENBOT_PUBLIC_URL: ${JARVIS_MANAGED_OPENBOT_URL}
+      BOT_MODEL: ${BOT_MODEL:-}
+      TENANT_PACKAGE_DIR: /jarvis-openbot-personal

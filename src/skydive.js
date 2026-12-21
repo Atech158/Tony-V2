@@ -51,12 +51,16 @@ export function skydiveClient({ url, token, transport = fetch }) {
   }
 
   let initialized;
-  async function call(name, args) {
+  async function ready() {
     initialized ??= (async () => {
       await rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'Jarvis', version: '0.1.0' } });
       await rpc('notifications/initialized', undefined, true);
     })().catch(error => { initialized = undefined; throw error; });
     await initialized;
+  }
+
+  async function call(name, args) {
+    await ready();
     const result = await rpc('tools/call', { name, arguments: args });
     if (result.isError) throw failure('Open Skydive refused the tool request.');
     if (result.structuredContent) return result.structuredContent;
@@ -66,6 +70,7 @@ export function skydiveClient({ url, token, transport = fetch }) {
   }
 
   return {
+    ready,
     start: text => call('openskydive_run_task', { text, mode: 'background', check_steps: true }),
     status: id => call('openskydive_task_status', { id }),
     stop: () => call('openskydive_stop', {})

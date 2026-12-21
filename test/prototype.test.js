@@ -51,3 +51,17 @@ test('OpenBot bearer authentication, pagination, and idempotency', async () => {
     assert.match(requests[2].headers['Idempotency-Key'], /^[a-f0-9-]{36}$/);
   } finally { mock.restoreAll(); }
 });
+
+test('managed OpenBot uses the install header only with a loopback HTTP origin', async () => {
+  assert.throws(() => openBotClient({ url: 'https://example.com', installToken: 'fixture' }));
+  mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url.origin, 'http://127.0.0.1:3011');
+    assert.equal(options.headers['X-OpenBot-Install-Token'], 'fixture');
+    assert.equal(options.headers.Authorization, undefined);
+    return Response.json({ bots: [], nextCursor: null });
+  });
+  try {
+    const client = openBotClient({ url: 'http://127.0.0.1:3011', installToken: 'fixture' });
+    assert.deepEqual(await client.list('bots'), []);
+  } finally { mock.restoreAll(); }
+});

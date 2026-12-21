@@ -18,11 +18,13 @@ OpenBot’s stored Bots and routines live in its Docker volumes. Scheduled work 
 Use Node 24, Python 3.12, Rust, and the Xcode toolchain on macOS.
 
 ```sh
-npm ci
-python3 -m venv .venv
-.venv/bin/python -m pip install -r backend/requirements-lock.txt
+npm ci &&
+python3.12 -m venv .venv &&
+.venv/bin/python -m pip install -r backend/requirements-lock.txt &&
 npm start
 ```
+
+If `.venv` was created with another Python version, move it aside before running these commands. Check with `.venv/bin/python --version`.
 
 `npm start` builds the embedded Mac engine on the first launch. `npm run dev` starts the original frontend with its Python backend for browser-based UI development. `npm run workspace:dev` runs the Workspace preview independently. For optional developer settings, copy `.env.example` to `.env`. Set `JARVIS_PROJECT_ROOT` only if you want Workspace file editing and undo against that specific folder. Journals contain before-and-after file contents.
 

@@ -2,6 +2,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 
 if (process.platform !== 'darwin') throw new Error('Use npm run dev for the web preview. The TONY app builds on macOS.');
+const python = spawnSync(process.execPath, ['scripts/check-desktop-python.mjs'], { stdio: 'inherit' });
+if (python.status !== 0) process.exit(python.status ?? 1);
 const resources = 'apps/desktop/src-tauri/binaries';
 mkdirSync(resources + '/tony-backend', { recursive: true });
 if (!existsSync(resources + '/tony-workspace/skydive/libTonySkydive.dylib')) {

@@ -46,7 +46,11 @@ fn start_backend(app: &tauri::App) -> Result<Backend, Box<dyn std::error::Error>
  let (sender,receiver)=std::sync::mpsc::channel();
  std::thread::spawn(move || {let mut reader=BufReader::new(stdout);let mut line=String::new();let _=reader.read_line(&mut line);let _=sender.send(line);for _ in reader.lines() {}});
  let line=match receiver.recv_timeout(std::time::Duration::from_secs(90)){Ok(line)=>line,Err(e)=>{let _=child.kill();return Err(Box::new(e));}};
- let ready:Value=serde_json::from_str(&line)?;let port=ready["port"].as_u64().ok_or("Backend startup failed")? as u16;
+ let ready:Value=match serde_json::from_str(&line) {
+  Ok(value)=>value,
+  Err(_)=>{let _=child.kill();let _=child.wait();return Err("TONY’s local Python backend could not start. Check the backend error above. For source builds, install dependencies in a Python 3.12 .venv.".into());}
+ };
+ let port=ready["port"].as_u64().ok_or("Backend startup failed")? as u16;
  Ok(Backend{child:Mutex::new(child),stdin:Mutex::new(Some(stdin)),port,token,client:reqwest::Client::builder().timeout(std::time::Duration::from_secs(45)).build()?})
 }
 fn main(){

@@ -1,4 +1,6 @@
 import {spawnSync} from 'node:child_process';import fs from 'node:fs';import path from 'node:path';
+const preflight=spawnSync(process.execPath,['scripts/check-desktop-python.mjs'],{stdio:'inherit'});
+if(preflight.status!==0)process.exit(preflight.status??1);
 // Release keys enter only the child build environment. Never print them or put
 // them in argv/config files; CI can supply its encrypted repository secret.
 if(!process.env.TAURI_SIGNING_PRIVATE_KEY){

@@ -12,7 +12,7 @@ assert(gemini && openai, 'Set GEMINI_API_KEY and OPENAI_API_KEY.');
 const trials = Number(process.env.TRIALS ?? 100);
 assert(Number.isSafeInteger(trials) && trials > 0, 'TRIALS must be a positive integer.');
 
-const geminiModel = process.env.FLASH_LITE_MODEL || 'gemini-2.5-flash-lite';
+const geminiModel = process.env.FLASH_LITE_MODEL || 'gemini-3.5-flash-lite';
 const openaiModel = process.env.OPENAI_VISION_MODEL || 'gpt-5.4-mini';
 const routes = [
   {
@@ -21,7 +21,12 @@ const routes = [
     headers: { 'x-goog-api-key': gemini },
     body: (text, mime, data) => ({
       contents: [{ parts: [{ text }, { inlineData: { mimeType: mime, data } }] }],
-      generationConfig: { maxOutputTokens: 64, thinkingConfig: { thinkingBudget: 0 } }
+      generationConfig: {
+        maxOutputTokens: 64,
+        thinkingConfig: geminiModel.startsWith('gemini-2.')
+          ? { thinkingBudget: 0 }
+          : { thinkingLevel: 'minimal' }
+      }
     }),
     answer: response => response.candidates?.[0]?.content?.parts?.find(part => part.text)?.text
   },

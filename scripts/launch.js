@@ -111,7 +111,7 @@ async function startOpenBot(intelligence) {
   const tenant = join(data, 'personal-tenant');
   await cp(join(checkout, 'examples', 'personal'), tenant, { recursive: true });
   const model = process.env.OPENBOT_MODEL || (process.env.OPENAI_API_KEY ? 'gpt-5.6-terra' :
-    process.env.OPENROUTER_API_KEY ? 'google/gemini-2.5-flash-lite' : 'gemini-2.5-flash-lite');
+    process.env.OPENROUTER_API_KEY ? 'google/gemini-2.5-flash-lite' : 'gemini-3.5-flash-lite');
   // JSON is also valid YAML. Keep the upstream personal-edition tenant and
   // choose its seed model to match the credential passed into the container.
   await writeFile(join(tenant, 'model.yaml'), JSON.stringify({
@@ -167,7 +167,7 @@ async function launch() {
       OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY || '',
       TONY_SKYDIVE_PROVIDER: process.env.TONY_SKYDIVE_PROVIDER ||
         (process.env.OPENROUTER_API_KEY && !process.env.GEMINI_API_KEY
-          ? 'openrouter:google/gemini-2.5-flash-lite' : 'gemini:gemini-2.5-flash-lite')
+          ? 'openrouter:google/gemini-2.5-flash-lite' : 'gemini:gemini-3.5-flash-lite')
     },
     stdio: ['ignore', 'ignore', 'inherit']
   });

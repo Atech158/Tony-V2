@@ -55,7 +55,7 @@ async def main(directory):
     defaults.write_text("", encoding="utf-8")
     config = load_config(
         path=defaults,
-        overrides={"provider": os.environ.get("TONY_SKYDIVE_PROVIDER", "gemini:gemini-2.5-flash-lite")},
+        overrides={"provider": os.environ.get("TONY_SKYDIVE_PROVIDER", "gemini:gemini-3.5-flash-lite")},
     )
     hub = Hub(config)
 

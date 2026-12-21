@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis Workspace</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="layout">
+<aside>
+  <a class="brand" href="/"><span class="logo">J</span><span>Jarvis<small>Personal workspace</small></span></a>
+  <nav aria-label="Workspace">
+    <button data-view="assistant" aria-current="page">◈ <span>Assistant</span></button>
+    <button data-view="bots">◇ <span>Bots</span></button>
+    <button data-view="routines">◷ <span>Routines</span></button>
+    <button data-view="files">▤ <span>Files</span></button>
+  </nav>
+  <div class="sidebar-footer"><i></i> Local desktop workspace</div>
+</aside>
+<main>
+<header><h1 id="view-title">Assistant</h1><button id="refresh" class="quiet">Refresh connections</button></header>
+<p id="notice" role="status" hidden></p>
+<section id="assistant" class="view">
+  <div class="assistant-grid">
+    <article class="conversation">
+      <div class="hero" id="welcome"><div class="orb" aria-hidden="true"></div><h2>What can I help with?</h2><p>Talk with Gemini Live or send a task to an OpenBot Bot.</p></div>
+      <div id="transcript" role="log" aria-live="polite"></div>
+      <form id="chat-form" class="composer">
+        <label class="sr" for="message">Task for the selected Bot</label>
+        <textarea id="message" name="text" placeholder="Give your Bot a task…" rows="2" required></textarea>
+        <div class="composer-actions"><button id="voice" type="button" class="quiet">Start voice</button><button id="stop" type="button" class="quiet" hidden>Stop task</button><button class="primary" type="submit" id="send">Send task</button></div>
+      </form>
+    </article>
+    <div class="stack">
+      <article class="panel"><h2>Connections</h2><dl id="connections"></dl></article>
+      <article class="panel"><h2>Bot computer</h2><label for="bot-select">Active Bot</label><select id="bot-select"></select><button class="quiet" id="browser">Check browser</button><p id="browser-detail" class="muted"></p></article>
+      <article class="panel" id="mac-controls" hidden><h2>Mac controls</h2><form id="mac-form">
+        <label>Frontmost app bundle ID<input name="bundle" placeholder="com.apple.calculator" required></label>
+        <label>Exact button title<input name="button" required></label>
+        <button class="quiet">Press button after 3 seconds</button>
+      </form></article>
+    </div>
+  </div>
+</section>
+<section id="bots" class="view" hidden><div class="split">
+  <article class="panel"><h2>Your Bots</h2><ul id="bot-list" class="items"></ul></article>
+  <article class="panel"><h2>Create a Bot</h2><form id="bot-form">
+    <label>Name<input name="name" required maxlength="200"></label>
+    <label>Instructions<textarea name="instructions" required rows="4"></textarea></label>
+    <button class="primary">Create private Bot</button>
+  </form></article>
+</div></section>
+<section id="routines" class="view" hidden><div class="split">
+  <article class="panel"><h2>Scheduled work</h2><ul id="routine-list" class="items"></ul></article>
+  <article class="panel"><h2>Create a routine</h2><form id="routine-form">
+    <label>Bot<select name="botId" id="routine-bot" required></select></label>
+    <label>Title<input name="title" required></label>
+    <label>Instruction<textarea name="instruction" required rows="3"></textarea></label>
+    <label>Schedule (cron)<input name="cron" placeholder="0 9 * * 1" required></label>
+    <label>Time zone<input name="timezone" required></label>
+    <button class="primary">Create routine</button>
+  </form></article>
+</div></section>
+<section id="files" class="view" hidden><div class="split">
+  <article class="panel"><h2>Project file</h2><form id="open-file"><label>Path within the approved folder<input name="path" placeholder="README.md" required></label><button class="quiet">Open file</button></form>
+  <form id="save-file" hidden><label id="file-label" for="file-text">Content</label><textarea id="file-text" rows="12" spellcheck="false"></textarea><button class="primary">Save and log edit</button></form></article>
+  <article class="panel"><h2>Edit history</h2><ul id="edit-list" class="items"></ul></article>
+</div></section>
+</main>
+</div>
+<script type="module" src="/app.js"></script>
+</body></html>

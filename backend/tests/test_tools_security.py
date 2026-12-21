@@ -54,3 +54,17 @@ async def test_settings_validation_and_deletion_confirmation(core):
 
 def test_backup_path_traversal_rejected(store):
  with pytest.raises(ValueError):store.restore({'format':'tony-backup','version':1,'tables':{'../../etc/passwd':[]}})
+
+
+def test_mac_tool_only_proposes_a_task(tmp_path, monkeypatch):
+    from tony.core import Core
+
+    monkeypatch.setenv('TONY_WORKSPACE_ENABLED', '1')
+    core = Core(tmp_path)
+    result = core.tools.execute('request_mac_task', {'text': 'Open Calculator'})
+    assert result['ok']
+    assert result['data']['state'] == 'proposed'
+    assert core.events[-1]['kind'] == 'mac_task_proposed'
+    assert core.events[-1]['data'] == {'text': 'Open Calculator'}
+    assert not core.tools.execute('request_mac_task', {'text': '  '})['ok']
+    assert not core.tools.execute('request_mac_task', {'text': 'Open\nCalculator'})['ok']

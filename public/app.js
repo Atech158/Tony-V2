@@ -276,15 +276,18 @@ function renderMac(task) {
   $('mac-approve').hidden = $('mac-deny').hidden = task?.state !== 'pending';
   $('mac-approve').disabled = !navigator.onLine;
   $('mac-stop').hidden = !['starting', 'running', 'uncertain'].includes(task?.state);
-  if (!task) return;
+  if (!task) { scheduleMacRefresh(3500); return; }
   $('mac-task-text').textContent = task.text;
   $('mac-task-status').textContent = [task.state === 'pending' ? 'Waiting for approval' : task.state, task.detail].filter(Boolean).join(' · ');
-  if (['pending', 'starting', 'running', 'stopping'].includes(task.state)) {
-    macTimer = setTimeout(() => void refreshMac().catch(error => {
-      $('mac-task-status').textContent = error.message;
-      macTimer = setTimeout(() => renderMac(macTask), 3000);
-    }), 1400);
-  }
+  scheduleMacRefresh(['pending', 'starting', 'running', 'stopping'].includes(task.state) ? 1400 : 3500);
+}
+
+function scheduleMacRefresh(delay) {
+  if (!state.status.mac) return;
+  macTimer = setTimeout(() => void refreshMac().catch(error => {
+    $('mac-task-status').textContent = error.message;
+    scheduleMacRefresh(5000);
+  }), delay);
 }
 
 async function refreshMac() {

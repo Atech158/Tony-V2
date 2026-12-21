@@ -31,3 +31,6 @@
   cursor: pointer;
 }
 .tony-workspace-launch:disabled { opacity: .65; cursor: wait; }
+
+.mac-proposal { position:absolute; z-index:20; right:18px; bottom:60px; max-width:min(420px,90vw); padding:14px; border:1px solid #254458; background:#08101c; color:#a8dbf2; overflow-wrap:anywhere; }
+.mac-proposal button { margin-right:8px; padding:6px 10px; color:inherit; background:#0e1d2b; border:1px solid #254458; cursor:pointer; }

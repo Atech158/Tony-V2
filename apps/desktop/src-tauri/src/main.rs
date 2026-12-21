@@ -38,7 +38,7 @@ fn start_backend(app: &tauri::App) -> Result<Backend, Box<dyn std::error::Error>
    command=Command::new(app.path().resource_dir()?.join("binaries/tony-backend/tony-backend"));
  }
  let local=app.path().app_local_data_dir()?.join("assistant");
- command.env("TONY_DATA_DIR",local);
+ command.env("TONY_DATA_DIR",local).env("TONY_WORKSPACE_ENABLED","1");
  let mut child=command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit()).spawn()?;
  let mut stdin=child.stdin.take().ok_or("No private bootstrap pipe")?;
  writeln!(stdin,"{}",json!({"token":token}))?;stdin.flush()?;

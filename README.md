@@ -1,6 +1,6 @@
 # TONY V2
 
-TONY V2 brings the original [TONY desktop interface](https://github.com/Atech158/TONY), including its voice-driven core and waveform, into the macOS app with Bots, browser tasks, routines, file history, and Mac computer use. Open **Workspace** from the TONY window to use those tools.
+TONY V2 brings the original [TONY desktop interface](https://github.com/Atech158/TONY), including its voice-driven core and waveform, into the macOS app with Bots, browser tasks, routines, file history, and Mac computer use. Open **Workspace** from the TONY window to use those tools. You can also ask the main chat for a specific Mac task, then choose **Review in Workspace** and **Approve once**.
 
 ## First launch
 

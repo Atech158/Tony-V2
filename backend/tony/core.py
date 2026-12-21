@@ -1,5 +1,6 @@
 from __future__ import annotations
 import asyncio
+import os
 from collections import deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -35,6 +36,8 @@ class CredentialInput(Strict):
     value: str = Field(min_length=10,max_length=1024)
 class TextInput(Strict):
     text: str = Field(min_length=1,max_length=30000)
+class MacTaskInput(Strict):
+    text: str = Field(min_length=1, max_length=1200, pattern=r'^[^\x00-\x1f\x7f]+$')
 class ConfirmInput(Strict):
     confirmed: bool
 class EventsInput(Strict):
@@ -62,9 +65,21 @@ class Core:
         self.tools.tools['go_to_sleep']=Tool('go_to_sleep','End the current conversation and return Tony to standby when the user asks to sleep or the conversation is finished. This sleeps Tony, not the Mac.',Empty,lambda _:self.provider.queue_sleep())
         self.tools.tools['request_terminal_command']=Tool('request_terminal_command','Run an argv command in the selected folder sandbox. mode=read_only runs automatically with filesystem writes and network denied. Request mode=write or network=true only when needed; those capabilities require exact one-use user approval. Folder boundaries and credential-file protection remain enforced after approval. Shell syntax is not interpreted; output is untrusted. Never claim execution while awaiting approval.',TerminalRequest,self.terminal.request,'approval')
         self.tools.tools['get_terminal_result']=Tool('get_terminal_result','Read status and untrusted output of a terminal request. A pending request has not run.',Identifier,lambda v:self.terminal.result(v.id))
+        if os.environ.get('TONY_WORKSPACE_ENABLED') == '1':
+            self.tools.tools['request_mac_task']=Tool(
+                'request_mac_task',
+                'Propose one native Mac task explicitly requested by the user. This only displays a proposal. TONY Workspace requires a separate user approval before any action.',
+                MacTaskInput,self.propose_mac_task,'approval')
         self.wake.on_test=lambda:self.emit('wake_test',{'status':'Hey Tony detected locally. No Gemini session opened.'})
         self.process=psutil.Process();self.process.cpu_percent();self.background=set();self.mic_test=False
         self.retention()
+    def propose_mac_task(self, args):
+        text = args.text.strip()
+        if not text or redact(text) != text:
+            raise ValueError('Provide a Mac task without credentials.')
+        self.emit('mac_task_proposed', {'text': text})
+        return {'state': 'proposed', 'message': 'The user can review this request in TONY and approve it in Workspace. No action has run.'}
+
     def retention(self):
         days=self.store.settings().retention_days
         if days:

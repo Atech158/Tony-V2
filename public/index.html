@@ -35,11 +35,22 @@
     <div class="stack">
       <article class="panel"><h2>Connections</h2><dl id="connections"></dl></article>
       <article class="panel"><h2>Bot computer</h2><label for="bot-select">Active Bot</label><select id="bot-select"></select><button class="quiet" id="browser">Check browser</button><p id="browser-detail" class="muted"></p></article>
-      <article class="panel" id="mac-controls" hidden><h2>Mac controls</h2><form id="mac-form">
-        <label>Frontmost app bundle ID<input name="bundle" placeholder="com.apple.calculator" required></label>
-        <label>Exact button title<input name="button" required></label>
-        <button class="quiet">Press button after 3 seconds</button>
-      </form></article>
+      <article class="panel" id="mac-controls" hidden>
+        <h2>Mac computer</h2>
+        <form id="mac-form">
+          <label>Task for Open Skydive<textarea name="text" rows="2" maxlength="1200" required></textarea></label>
+          <button class="quiet">Request approval</button>
+        </form>
+        <div id="mac-task" class="items" hidden>
+          <p id="mac-task-text"></p>
+          <p id="mac-task-status" class="muted" role="status"></p>
+          <div class="composer-actions">
+            <button id="mac-deny" class="quiet" type="button" hidden>Deny</button>
+            <button id="mac-approve" class="primary" type="button" hidden>Approve once</button>
+            <button id="mac-stop" class="quiet" type="button" hidden>Stop Mac worker</button>
+          </div>
+        </div>
+      </article>
     </div>
   </div>
 </section>

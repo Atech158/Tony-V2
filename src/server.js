@@ -1,15 +1,20 @@
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { openBotClient } from './openbot.js';
 import { projectFiles } from './files.js';
+import { skydiveClient } from './skydive.js';
+import { macApprovals } from './mac-approvals.js';
 
 const port = Number(process.env.PORT || 3000);
 const openbot = openBotClient({ url: process.env.OPENBOT_URL, key: process.env.OPENBOT_API_KEY, organization: process.env.OPENBOT_ORG });
 const files = await projectFiles(process.env.JARVIS_PROJECT_ROOT, resolve('.jarvis', 'history'));
-const axHelper = process.platform === 'darwin' && process.env.JARVIS_AX_HELPER;
+const mac = process.platform === 'darwin' && process.env.OPENSKYDIVE_MCP_TOKEN
+  ? macApprovals(skydiveClient({
+    url: process.env.OPENSKYDIVE_MCP_URL || 'http://127.0.0.1:8766/mcp',
+    token: process.env.OPENSKYDIVE_MCP_TOKEN
+  }))
+  : null;
 const model = process.env.GEMINI_LIVE_MODEL || 'gemini-2.5-flash-native-audio-preview-12-2025';
 const assets = new Map([
   ['/', ['index.html', 'text/html']], ['/app.js', ['app.js', 'text/javascript']],
@@ -49,12 +54,13 @@ async function voiceToken() {
   if (!response.ok) throw error(502, 'Gemini token request failed (HTTP ' + response.status + ').');
   const { name } = await response.json();
   if (!name) throw error(502, 'Gemini returned no session token.');
-  return { token: name, model };
+  return { token: name, model, macTools: Boolean(mac) };
 }
 
 async function api(method, path, req) {
   if (method === 'GET') {
-    if (path === '/api/status') return { openbot: openbot.configured, voice: Boolean(process.env.GEMINI_API_KEY), files: Boolean(files), mac: Boolean(axHelper) };
+    if (path === '/api/status') return { openbot: openbot.configured, voice: Boolean(process.env.GEMINI_API_KEY), files: Boolean(files), mac: Boolean(mac) };
+    if (path === '/api/mac/task' && mac) return { task: await mac.status() };
     if (path === '/api/bots') return { bots: await openbot.list('bots') };
     if (path === '/api/routines') return { routines: await openbot.list('routines') };
     if (path === '/api/history' && files) return { edits: await files.history() };
@@ -83,17 +89,18 @@ async function api(method, path, req) {
         instruction: field(body.instruction, 'instruction', 8000), cron: field(body.cron, 'cron'),
         timezone: field(body.timezone, 'time zone')
       });
-    case '/api/mac/press': {
-      if (!axHelper) break;
-      const bundle = field(body.bundle, 'bundle ID');
-      const button = field(body.button, 'button title');
-      try {
-        const result = await promisify(execFile)(axHelper, ['press', bundle, button], { timeout: 4000 });
-        return { message: result.stdout.trim() };
-      } catch (caught) {
-        throw error(409, caught.stderr?.trim() || 'The Mac button could not be pressed.');
-      }
-    }
+    case '/api/mac/request':
+      if (mac) return { task: mac.request(body.text) };
+      break;
+    case '/api/mac/approve':
+      if (mac) return { task: await mac.approve(body.id) };
+      break;
+    case '/api/mac/cancel':
+      if (mac) return { task: mac.cancel(body.id) };
+      break;
+    case '/api/mac/stop':
+      if (mac) return { task: await mac.stop(body.id) };
+      break;
     case '/api/voice/token':
       return voiceToken();
     case '/api/files/read':
@@ -119,6 +126,9 @@ const server = createServer(async (req, res) => {
       throw error(403, 'Open Jarvis from localhost.');
     }
     const { pathname } = new URL(req.url, 'http://localhost');
+    if (req.method === 'POST' && pathname.startsWith('/api/mac/') && req.headers.origin !== 'http://' + req.headers.host) {
+      throw error(403, 'Mac actions require the local Jarvis page.');
+    }
     const asset = assets.get(pathname);
     if (req.method === 'GET' && asset) {
       res.setHeader('Content-Type', asset[1] + '; charset=utf-8');

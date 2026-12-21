@@ -58,6 +58,7 @@ function updateControls() {
 async function refresh() {
   state.status = await api('status');
   $('mac-controls').hidden = !state.status.mac;
+  if (state.status.mac) void refreshMac().catch(error => notice(error.message));
   $('connections').replaceChildren();
   for (const [key, label] of Object.entries({ openbot: 'OpenBot', voice: 'Gemini Live', files: 'Project folder' })) {
     const term = document.createElement('dt');
@@ -229,6 +230,20 @@ $('voice').onclick = run(async () => {
   let caption;
   state.voice = await startVoice({
     credentials: () => api('voice/token', {}),
+    async onMacRequest(text, signal) {
+      if (signal.aborted || !navigator.onLine) return { state: 'unavailable' };
+      const { task } = await api('mac/request', { text });
+      const cancel = () => {
+        void api('mac/cancel', { id: task.id }).then(({ task }) => renderMac(task)).catch(() => {});
+      };
+      if (signal.aborted || !navigator.onLine) {
+        cancel();
+        return { state: 'cancelled' };
+      }
+      signal.addEventListener('abort', cancel, { once: true });
+      renderMac(task);
+      return { state: 'pending', message: 'Awaiting the user’s approval in Jarvis. No action has run.' };
+    },
     onState(message) {
       notice(message);
       const connected = message === 'Gemini Live connected.';
@@ -248,11 +263,51 @@ $('voice').onclick = run(async () => {
   });
   $('voice').textContent = 'Stop voice';
 });
+let macTask, macTimer, macRevision = 0;
+function renderMac(task) {
+  macRevision++;
+  clearTimeout(macTimer);
+  macTask = task;
+  $('mac-task').hidden = !task;
+  $('mac-approve').hidden = $('mac-deny').hidden = task?.state !== 'pending';
+  $('mac-approve').disabled = !navigator.onLine;
+  $('mac-stop').hidden = !['starting', 'running', 'uncertain'].includes(task?.state);
+  if (!task) return;
+  $('mac-task-text').textContent = task.text;
+  $('mac-task-status').textContent = [task.state === 'pending' ? 'Waiting for approval' : task.state, task.detail].filter(Boolean).join(' · ');
+  if (['pending', 'starting', 'running', 'stopping'].includes(task.state)) {
+    macTimer = setTimeout(() => void refreshMac().catch(error => {
+      $('mac-task-status').textContent = error.message;
+      macTimer = setTimeout(() => renderMac(macTask), 3000);
+    }), 1400);
+  }
+}
+
+async function refreshMac() {
+  const revision = macRevision;
+  const { task } = await api('mac/task');
+  if (revision === macRevision) renderMac(task);
+}
+
 $('mac-form').onsubmit = run(async event => {
-  const fields = Object.fromEntries(new FormData(event.target));
-  notice('Switch to the target Mac app now.');
-  await new Promise(resolve => setTimeout(resolve, 3000));
-  const result = await api('mac/press', fields);
-  notice(result.message);
+  if (!navigator.onLine) throw new Error('Mac computer use is paused while offline.');
+  const text = new FormData(event.target).get('text');
+  const { task } = await api('mac/request', { text });
+  renderMac(task);
+  event.target.reset();
 });
+for (const [button, operation] of [['mac-approve', 'approve'], ['mac-deny', 'cancel'], ['mac-stop', 'stop']]) {
+  $(button).onclick = run(async () => {
+    if (operation === 'approve' && !navigator.onLine) throw new Error('Mac computer use is paused while offline.');
+    const { task } = await api('mac/' + operation, { id: macTask.id });
+    renderMac(task);
+  });
+}
+window.addEventListener('offline', () => {
+  renderMac(macTask);
+  if (['starting', 'running', 'uncertain'].includes(macTask?.state)) {
+    void api('mac/stop', { id: macTask.id }).then(({ task }) => renderMac(task)).catch(error => notice(error.message));
+  }
+});
+window.addEventListener('online', () => renderMac(macTask));
 void run(refresh)();

@@ -14,9 +14,26 @@ npm start
 Open [Jarvis](http://127.0.0.1:3000). With no configuration, the dashboard opens and shows which connections require setup.
 
 - Start your local OpenBot installation, then set its API origin and an organization-scoped OpenBot API key in `.env`. In OpenBot, configure Bot models, web research connectors, browser access, and policies. Jarvis creates Bots and routines using the published OpenBot API. If a task asks for approval, use the upstream app.
-- Set a Gemini API key and a supported native-audio model ID to use **Start voice**. The server issues a short-lived single-use token and audio is sent to Gemini over its Live connection. The voice session is conversational. Bot tasks currently use the text composer.
+- Set a Gemini API key and a supported native-audio model ID to use **Start voice**. Voice can request native Mac tasks when Open Skydive is configured. OpenBot tasks still use the text composer.
 - Set `JARVIS_PROJECT_ROOT` to a specific approved project directory. The file editor saves UTF-8 edits with a private before-and-after journal under `.jarvis/history`. Undo checks the current contents before restoring a version. The journal contains full file contents and is ignored by Git.
-- To try an accessibility click on macOS, compile `mac/accessibility.swift` with `swiftc mac/accessibility.swift -o /absolute/path/jarvis-ax`. Set `JARVIS_AX_HELPER` to that executable, grant Accessibility permission to the launcher, and use the Mac controls panel. It invokes an exact, uniquely matched button in the frontmost app and focused window.
+
+## Connect Open Skydive on macOS
+
+Install and configure [Anil Matcha’s Open Skydive](https://github.com/Anil-matcha/open-skydive). Follow its onboarding for Screen Recording, Accessibility and model configuration. Run the upstream dry run before connecting Jarvis. Keep Open Skydive.app open. Its native client performs live input.
+
+Start the upstream MCP server in a Mac terminal using a random token of at least 32 printable characters:
+
+```sh
+read -rs OPENSKYDIVE_MCP_TOKEN
+export OPENSKYDIVE_MCP_TOKEN
+openskydive mcp --http 127.0.0.1:8766
+```
+
+Enter the same token as `OPENSKYDIVE_MCP_TOKEN` in Jarvis’s local `.env`, then restart Jarvis. If you use a different port, set `OPENSKYDIVE_MCP_URL` to its loopback URL ending in `/mcp`. The MCP token stays on the Jarvis server.
+
+Type a task in **Mac computer**, or start Gemini Live and ask by voice. The card shows the exact task that would be sent to Open Skydive. Choose **Approve once** or **Deny** within 60 seconds. Approved tasks run in Background mode with upstream step checks enabled. Screen data may be processed by the model provider selected in Open Skydive. Jarvis sends no screen frames to Gemini Live through this integration.
+
+**Stop Mac worker** cancels the current task in the shared Open Skydive session. Keep that session dedicated to Jarvis while testing, since this is Open Skydive’s session-wide stop. A stop cannot undo actions already delivered. If a start or stop cannot be confirmed, Jarvis holds further Mac requests and shows the recovery action.
 
 ## Development and checks
 
@@ -49,4 +66,4 @@ The runner sends the same prompts and files to Flash-Lite and GPT-5.4 mini, alte
 
 ## Prototype boundary
 
-The dashboard and file journal are available locally. Live OpenBot and Gemini require configured services. The Mac accessibility helper needs hardware verification. Remaining integration work includes voice-initiated tool calls, live browser takeover in Jarvis, offline voice and Bot fallback, OpenRouter routing, screen grounding, and the shared Mac command broker with folder and anywhere grants.
+The dashboard and file journal are available locally. Live OpenBot and Gemini require configured services. Open Skydive input and Gemini Live tool calls need end-to-end verification on a Mac. Remaining work includes live browser takeover in Jarvis, offline voice and Bot fallback, OpenRouter routing, screen grounding benchmarks, and the shared Mac command broker.

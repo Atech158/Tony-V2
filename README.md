@@ -5,9 +5,9 @@ TONY V2 brings the original [TONY desktop interface](https://github.com/Atech158
 ## First launch
 
 - Install the TONY V2 release on an Apple silicon Mac running macOS 14 or later. Open TONY and finish the regular Gemini voice setup.
-- Open **Workspace** and enter a CopilotKit Intelligence project runtime key. TONY stores this key in macOS Keychain and reuses TONY’s existing Gemini credential for the embedded engines.
+- Open **Workspace** to use Mac control with TONY’s existing Gemini credential. For Bots, routines, and OpenBot browser tasks, use **OpenBot setup**, save the CopilotKit Intelligence project key in Keychain, and restart TONY.
 - Grant Screen Recording and Accessibility to **TONY** in macOS System Settings when prompted. Reopen Workspace after granting permission. Enable Input Monitoring for TONY if macOS asks for it to support the native stop gesture.
-- OpenBot’s published backend uses Docker. Install Docker Desktop or select a compatible local Docker context once. TONY can start Docker Desktop if its daemon is offline.
+- If you enable OpenBot, its published backend uses Docker. Install Docker Desktop or select a compatible local Docker context once. TONY can start Docker Desktop if its daemon is offline.
 
 TONY bundles Anil Matcha’s Open Skydive planner and links its Swift desktop client into TONY’s process. The app uses an owner-only Unix socket for native computer control and retains TONY’s approval before task submission. The upstream client denies its own sensitive confirmations in this embedded mode. OpenBot runs its published backend in a private, app-managed Docker network, with an authenticated subprocess channel to TONY. OpenBot containers do not publish host ports. There are no user-configured OpenBot or Open Skydive API URLs, service ports, or local connection tokens. The Workspace is an app window served by a private loopback UI with a per-launch session credential.
 

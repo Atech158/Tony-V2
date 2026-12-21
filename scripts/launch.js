@@ -26,7 +26,7 @@ if (process.platform === 'darwin') {
     '/Applications/Docker.app/Contents/Resources/bin'
   ].join(':');
 }
-let composeEnv, brain, bridge, dashboard, socketDirectory, shutdown, ownsLock = false, interrupted = false, stopOpenBot = false;
+let composeEnv, brain, bridge, openbotStartup, openbotReady = false, dashboard, socketDirectory, shutdown, ownsLock = false, interrupted = false, stopOpenBot = false;
 const lifetime = new AbortController();
 
 function command(file, args, { cwd = root, env = baseEnv, stdio = 'inherit', signal } = {}) {
@@ -83,22 +83,15 @@ function compose(args, signal, stdio) {
 
 async function waitUntil(check, message, timeout) {
   const end = Date.now() + timeout;
-  while (Date.now() < end && !interrupted) {
+  while (Date.now() < end && !lifetime.signal.aborted) {
     try { if (await check()) return; } catch { /* The dependencies may still be warming up. */ }
     await delay(750);
   }
-  if (interrupted) throw new Error('Launch cancelled.');
+  lifetime.signal.throwIfAborted();
   throw new Error(message);
 }
 
-async function launch() {
-  if (process.platform !== 'darwin') throw new Error('The integrated Mac launcher requires macOS. Use npm run workspace:dev for the standalone dashboard.');
-  const intelligence = process.env.CPK_INTELLIGENCE_API_KEY || process.env.INTELLIGENCE_API_KEY;
-  if (!intelligence) throw new Error('Set CPK_INTELLIGENCE_API_KEY for the OpenBot Intelligence project before the first launch. See README.');
-  if (process.env.JARVIS_PARENT_PIPE !== '1') throw new Error('Open the Workspace from the TONY desktop app.');
-  const skydive = process.env.JARVIS_SKYDIVE_DIR || join(root, 'skydive');
-  const python = join(skydive, 'brain', 'python', 'bin', 'python3');
-  if (!await exists(python)) throw new Error('The embedded Mac engine is missing. Run the desktop preparation step or install a complete TONY release.');
+async function startOpenBot(intelligence) {
   const dockerReady = () => spawnSync('docker', ['info', '--format', '{{.ServerVersion}}'], {
     env: baseEnv, timeout: 4000, encoding: 'utf8'
   }).status === 0;
@@ -108,12 +101,6 @@ async function launch() {
     await waitUntil(dockerReady, 'Docker did not become ready. Finish its setup or select a working context.', 90000);
   }
 
-  await mkdir(data, { recursive: true, mode: 0o700 });
-  try { await mkdir(lock); ownsLock = true; }
-  catch (error) {
-    if (error.code === 'EEXIST') throw new Error('Jarvis is already launching or running. See README if a crash left a launch lock.');
-    throw error;
-  }
   const config = await state();
   await prepareCheckout();
   lifetime.signal.throwIfAborted();
@@ -154,6 +141,22 @@ async function launch() {
   await waitUntil(async () => Array.isArray(await openbot.list('bots')),
     'OpenBot did not answer on its internal channel. Check Docker and the Intelligence credential.', 90000);
 
+}
+
+async function launch() {
+  if (process.platform !== 'darwin') throw new Error('The integrated Mac launcher requires macOS. Use npm run workspace:dev for the standalone dashboard.');
+  const intelligence = process.env.CPK_INTELLIGENCE_API_KEY || process.env.INTELLIGENCE_API_KEY;
+  if (process.env.JARVIS_PARENT_PIPE !== '1') throw new Error('Open the Workspace from the TONY desktop app.');
+  const skydive = process.env.JARVIS_SKYDIVE_DIR || join(root, 'skydive');
+  const python = join(skydive, 'brain', 'python', 'bin', 'python3');
+  if (!await exists(python)) throw new Error('The embedded Mac engine is missing. Run the desktop preparation step or install a complete TONY release.');
+  await mkdir(data, { recursive: true, mode: 0o700 });
+  try { await mkdir(lock); ownsLock = true; }
+  catch (error) {
+    if (error.code === 'EEXIST') throw new Error('Jarvis is already launching or running. See README if a crash left a launch lock.');
+    throw error;
+  }
+
   lifetime.signal.throwIfAborted();
   socketDirectory = await mkdtemp('/tmp/tony-v2-');
   const worker = localSkydive(join(socketDirectory, 'c'));
@@ -177,7 +180,16 @@ async function launch() {
   ]);
   console.log('TONY native session ' + nativeSocket);
   lifetime.signal.throwIfAborted();
-  dashboard = await startDashboard({ transport: bridge.transport, macWorker: worker });
+  dashboard = await startDashboard({
+    transport: intelligence ? (url, options) => bridge.transport(url, options) : undefined,
+    openbotAvailable: () => openbotReady,
+    macWorker: worker
+  });
+  if (intelligence) openbotStartup = startOpenBot(intelligence).then(() => {
+    openbotReady = true;
+  }).catch(() => {
+    if (!interrupted) console.error('OpenBot startup failed. Mac control is still available.');
+  });
   await Promise.race([
     new Promise(resolve => {
       if (interrupted) resolve();
@@ -193,6 +205,8 @@ async function cleanup() {
   if (shutdown) return shutdown;
   shutdown = (async () => {
     await dashboard?.close();
+    lifetime.abort();
+    await openbotStartup;
     brain?.kill('SIGTERM');
     bridge?.close();
     if (socketDirectory) await rm(socketDirectory, { recursive: true, force: true });

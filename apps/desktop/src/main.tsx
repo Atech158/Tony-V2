@@ -20,7 +20,6 @@ function App(){
  const [openingWorkspace,setOpeningWorkspace]=useState(false);
  const [workspaceSetup,setWorkspaceSetup]=useState(false);
  const [macProposal,setMacProposal]=useState<string|null>(null);
- const [setupTask,setSetupTask]=useState<string|null>(null);
  useEffect(()=>telemetry.subscribe(batch=>{
    if(!isTauri())return;
    for(const event of batch.events){
@@ -34,8 +33,7 @@ function App(){
      if(permission)t.setFailure(permission);
      else if(task)setMacProposal(current=>current===task?null:current);
    } catch(error) {
-     if(String(error)==='WORKSPACE_SETUP_REQUIRED'){setSetupTask(task);setWorkspaceSetup(true);}
-     else t.setFailure(String(error));
+     t.setFailure(String(error));
    }
    finally { setOpeningWorkspace(false); }
  }
@@ -53,16 +51,17 @@ function App(){
  return <div className={t.reduced?'reduced-motion':''}>
    <ApprovedView v={t.v}/>
    {isTauri()&&!t.stby&&!t.ui.onb&&<button className="tony-workspace-launch" onClick={()=>void openWorkspace()} disabled={openingWorkspace}>{openingWorkspace?'STARTING WORKSPACE…':'WORKSPACE'}</button>}
+   {isTauri()&&!t.stby&&!t.ui.onb&&<button className="tony-workspace-launch tony-openbot-setup" onClick={()=>setWorkspaceSetup(true)} disabled={openingWorkspace}>OPENBOT SETUP</button>}
    {macProposal&&!workspaceSetup&&<div className="mac-proposal" role="status">
      <div>Mac task proposed</div><p>{macProposal}</p>
      <button onClick={()=>setMacProposal(null)} disabled={openingWorkspace}>DISMISS</button>
      <button onClick={()=>void openWorkspace(macProposal)} disabled={openingWorkspace}>{openingWorkspace?'OPENING…':'REVIEW IN WORKSPACE'}</button>
    </div>}
    {workspaceSetup&&<Form
-     form={{title:'WORKSPACE SETUP',fields:[{key:'key',label:'CopilotKit Intelligence project key',value:'',secret:true}]}}
+     form={{title:'OPTIONAL OPENBOT SETUP',fields:[{key:'key',label:'CopilotKit Intelligence project key',value:'',secret:true}]}}
      onClose={()=>setWorkspaceSetup(false)}
      onSave={values=>void invoke('workspace_set_intelligence',{key:values.key}).then(()=>{
-       setWorkspaceSetup(false);return openWorkspace(setupTask);
+       setWorkspaceSetup(false);t.setFailure("OpenBot key saved. Restart TONY to connect Bots, routines, and browser tasks.");
      }).catch(error=>t.setFailure(String(error)))}
    />}
    {t.updateAvailable&&<button className="update-available" onClick={t.showUpdates}>TONY {t.updateVersion} AVAILABLE · VIEW UPDATE</button>}

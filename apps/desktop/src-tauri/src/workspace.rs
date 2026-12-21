@@ -77,9 +77,6 @@ fn start(app: &tauri::AppHandle) -> Result<Launcher, String> {
     };
     let intelligence = credential("intelligence");
     let config = root.join(".env");
-    if intelligence.is_none() && (!cfg!(debug_assertions) || !config.is_file()) {
-        return Err("WORKSPACE_SETUP_REQUIRED".into());
-    }
     let mut command = Command::new(node);
     if cfg!(debug_assertions) && config.is_file() {
         command.arg(format!("--env-file={}", config.display()));

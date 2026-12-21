@@ -8,7 +8,7 @@ import { projectFiles } from './files.js';
 import { skydiveClient } from './skydive.js';
 import { macApprovals } from './mac-approvals.js';
 
-export async function startDashboard({ transport, macWorker } = {}) {
+export async function startDashboard({ transport, openbotAvailable, macWorker } = {}) {
   const port = Number(process.env.PORT || 3000);
   const sessionToken = process.env.JARVIS_DESKTOP_SESSION;
   const openbot = openBotClient({ url: process.env.OPENBOT_URL, key: process.env.OPENBOT_API_KEY, organization: process.env.OPENBOT_ORG, installToken: process.env.JARVIS_OPENBOT_INSTALL_TOKEN, transport });
@@ -62,16 +62,20 @@ export async function startDashboard({ transport, macWorker } = {}) {
   }
 
   async function api(method, path, req) {
+    const botsAvailable = openbotAvailable ? openbotAvailable() : openbot.configured;
     if (method === 'GET') {
-      if (path === '/api/status') return { openbot: openbot.configured, voice: Boolean(process.env.GEMINI_API_KEY), files: Boolean(files), mac: Boolean(mac) };
+      if (path === '/api/status') return { openbot: botsAvailable, voice: Boolean(process.env.GEMINI_API_KEY), files: Boolean(files), mac: Boolean(mac) };
       if (path === '/api/mac/task' && mac) return { task: await mac.status() };
-      if (path === '/api/bots') return { bots: await openbot.list('bots') };
-      if (path === '/api/routines') return { routines: await openbot.list('routines') };
+      if (path === '/api/bots' && botsAvailable) return { bots: await openbot.list('bots') };
+      if (path === '/api/routines' && botsAvailable) return { routines: await openbot.list('routines') };
       if (path === '/api/history' && files) return { edits: await files.history() };
     }
     if (method !== 'POST') throw error(404, 'Unknown route.');
     const body = await jsonBody(req);
-    const request = openbot.request;
+    const request = (...args) => {
+      if (!botsAvailable) throw error(503, 'OpenBot is not connected. Mac control is available separately.');
+      return openbot.request(...args);
+    };
     const botId = () => field(body.botId, 'Bot');
     const conversation = () => '/conversations/' + encodeURIComponent(field(body.conversationId, 'conversation'));
     switch (path) {

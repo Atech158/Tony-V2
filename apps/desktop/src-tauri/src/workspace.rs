@@ -181,7 +181,7 @@ pub async fn try_open_mac_app(text: String) -> Result<bool, String> {
 }
 
 #[tauri::command]
-pub async fn open_workspace(app: tauri::AppHandle, task: Option<String>, quiet: Option<bool>) -> Result<Option<String>, String> {
+pub async fn open_workspace(app: tauri::AppHandle, task: Option<String>, quiet: Option<bool>) -> Result<serde_json::Value, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let shared = app.state::<Workspace>();
         let mut managed = shared.0.lock().map_err(|_| "Workspace state unavailable")?;
@@ -206,13 +206,16 @@ pub async fn open_workspace(app: tauri::AppHandle, task: Option<String>, quiet: 
                 }
             }
         }
-        if quiet.unwrap_or(false) && permission.is_some() { return Ok(permission); }
+        if quiet.unwrap_or(false) && permission.is_some() { return Ok(serde_json::json!({"permission": permission})); }
+        if quiet.unwrap_or(false) && task.is_some() && !runtime.native_started {
+            return Err("The embedded Mac worker is unavailable in this build.".into());
+        }
         if let Some(text) = task.filter(|_| permission.is_none()) {
             let url = runtime.origin.join("/api/mac/request").map_err(|e| e.to_string())?;
             let client = reqwest::Client::builder().timeout(Duration::from_secs(15))
                 .redirect(reqwest::redirect::Policy::none()).no_proxy().build().map_err(|e| e.to_string())?;
             let origin = runtime.origin.origin().ascii_serialization();
-            let mut submitted = false;
+            let mut submitted = None;
             for attempt in 0..6 {
                 let result = tauri::async_runtime::block_on(async {
                     let response = client.post(url.clone()).header("Origin", origin.as_str())
@@ -220,21 +223,24 @@ pub async fn open_workspace(app: tauri::AppHandle, task: Option<String>, quiet: 
                         .json(&serde_json::json!({"text": &text})).send().await
                         .map_err(|_| "Could not submit the task to Workspace.".to_string())?;
                     if response.status() == reqwest::StatusCode::SERVICE_UNAVAILABLE && attempt < 5 {
-                        return Ok(false);
+                        return Ok(None);
                     }
-                    if response.status().is_success() { return Ok(true); }
+                    if response.status().is_success() {
+                        let data: serde_json::Value = response.json().await.map_err(|_| "Workspace returned an invalid task receipt.".to_string())?;
+                        return Ok(Some(data["task"].clone()));
+                    }
                     let body: serde_json::Value = response.json().await.unwrap_or_default();
                     Err(body["error"].as_str().unwrap_or("Workspace could not accept the task.").to_string())
                 })?;
-                if result { submitted = true; break; }
+                if result.is_some() { submitted = result; break; }
                 std::thread::sleep(Duration::from_millis(350));
             }
-            if !submitted { return Err("Mac control did not become ready.".into()); }
-            if quiet.unwrap_or(false) { return Ok(None); }
+            let task = submitted.ok_or("Mac control did not become ready.")?;
+            if quiet.unwrap_or(false) { return Ok(serde_json::json!({"task": task})); }
         }
         if let Some(window) = app.get_webview_window("workspace") {
             window.show().and_then(|_| window.set_focus()).map_err(|e| e.to_string())?;
-            return Ok(permission);
+            return Ok(serde_json::json!({"permission": permission}));
         }
         let url = runtime.origin.clone();
         let session_script = format!("Object.defineProperty(window, '__TONY_WORKSPACE_SESSION', {{value: '{}'}});", runtime.web_session);
@@ -246,6 +252,22 @@ pub async fn open_workspace(app: tauri::AppHandle, task: Option<String>, quiet: 
             .initialization_script(&session_script)
             .on_navigation(move |next| next.origin() == origin)
             .build().map_err(|e| e.to_string())?;
-        Ok(permission)
+        Ok(serde_json::json!({"permission": permission}))
     }).await.map_err(|_| "Workspace startup failed".to_string())?
+}
+
+#[tauri::command]
+pub async fn mac_task_status(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    let (url, token) = tauri::async_runtime::spawn_blocking(move || -> Result<_, String> {
+        let shared = app.state::<Workspace>();
+        let managed = shared.0.lock().map_err(|_| "Workspace state unavailable")?;
+        let runtime = managed.as_ref().ok_or("Workspace is not running.")?;
+        Ok((runtime.origin.join("/api/mac/task").map_err(|e| e.to_string())?, runtime.web_session.clone()))
+    }).await.map_err(|_| "Could not access Workspace.".to_string())??;
+    reqwest::Client::builder().timeout(Duration::from_secs(15)).no_proxy()
+        .redirect(reqwest::redirect::Policy::none()).build().map_err(|e| e.to_string())?
+        .get(url).header("X-Tony-Workspace-Session", token).send().await
+        .map_err(|_| "Could not check Mac task status.".to_string())?.error_for_status()
+        .map_err(|_| "Mac task status is unavailable.".to_string())?
+        .json().await.map_err(|_| "Workspace returned an invalid task status.".to_string())
 }

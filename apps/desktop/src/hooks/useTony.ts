@@ -46,7 +46,7 @@ export function useTony(){
    const poll=async()=>{let reachedBackend=false;try{const batch=await rpc<EventBatch>('events',{after:cursor.current});if(disposed)return;if(!snapshotRef.current)await refresh();reachedBackend=true;setTransportFailure(null);cursor.current=batch.sequence;telemetry.publish(batch);
       if(batch.wake_status&&(batch.wake_testing||uiRef.current.wakeTesting))patch({wakeMsg:batch.wake_status,wakeTesting:!!batch.wake_testing});
       if(batch.state!==snapshotRef.current?.state)setState(batch.state);
-      if(batch.events.some(e=>['memory_changed','settings','terminal_changed'].includes(e.kind)))await refresh();
+      if(batch.events.some(e=>['memory_changed','settings','terminal_changed','mac_task_receipt'].includes(e.kind)))await refresh();
       for(const e of batch.events){
         if(e.kind==='state'){
           if(e.data.state==='unlocking'||e.data.state==='sleeping')setVisualPhase(e.data.state);

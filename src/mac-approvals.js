@@ -77,7 +77,7 @@ export function macApprovals(worker) {
       const result = await worker.status(current.workerId);
       if (current === task && current.state === 'running' && result.task_id === current.workerId) {
         if (['done', 'stopped', 'failed'].includes(result.state)) current.state = result.state;
-        current.detail = Array.isArray(result.notes) ? result.notes.filter(note => typeof note === 'string').at(-1)?.slice(0, 300) : undefined;
+        current.detail = Array.isArray(result.notes) ? result.notes.filter(note => typeof note === 'string').at(-1)?.slice(0, 1600) : undefined;
       }
     } catch {
       if (current === task && current.state === 'running') current.detail = 'Worker status is unavailable. Check Open Skydive or use Stop.';

@@ -8,9 +8,19 @@ import '@fontsource/jetbrains-mono/400.css';import '@fontsource/jetbrains-mono/5
 import './styles/reference.css';import './styles/app.css';
 import { ApprovedView } from './ApprovedView';
 import { useTony } from './hooks/useTony';
-import { telemetry } from './services/api';
+import { rpc, telemetry } from './services/api';
 import type {FormField} from './types/domain';
 import {TerminalPanel} from './components/TerminalPanel';
+
+type MacProposal = { text: string; conversationId?: string };
+type MacReceiptState = 'starting' | 'running' | 'done' | 'stopped' | 'failed' | 'uncertain';
+type MacTask = { id: string; state: string; detail?: string };
+
+async function saveMacReceipt(proposal: MacProposal, id: string, state: MacReceiptState, detail?: string) {
+ if (proposal.conversationId) {
+   await rpc('mac.receipt', { conversation_id: proposal.conversationId, task_id: id, state, detail: detail?.slice(0, 2000) ?? '' });
+ }
+}
 
 function Form({form,onSave,onClose,help}:{help?:string;form:{title:string;fields:FormField[]};onSave:(v:Record<string,string>)=>void;onClose:()=>void}){
  const [values,setValues]=useState(Object.fromEntries(form.fields.map(f=>[f.key,f.value])));
@@ -20,7 +30,7 @@ function App(){
  const t=useTony();
  const [openingWorkspace,setOpeningWorkspace]=useState(false);
  const [workspaceSetup,setWorkspaceSetup]=useState(false);
- const [macProposal,setMacProposal]=useState<string|null>(null);
+ const [macProposal,setMacProposal]=useState<MacProposal|null>(null);
  const [confirmation,setConfirmation]=useState<{id:string;summary:string;seconds:number}|null>(null);
  const [replying,setReplying]=useState(false);
  useEffect(()=>{
@@ -47,22 +57,61 @@ function App(){
    if(!isTauri())return;
    for(const event of batch.events){
      if(event.kind!=='mac_task_proposed'||typeof event.data.text!=='string')continue;
-     const text=event.data.text;
-     if(!navigator.onLine){setMacProposal(text);continue;}
-     void invoke<boolean>('try_open_mac_app',{text}).then(opened=>{
-       if(opened)t.patch({toast:'macOS accepted the app launch.'});
-       else void openWorkspace(text,true);
-     }).catch(error=>t.setFailure(String(error)));
+     const proposal = {
+       text: event.data.text,
+       conversationId: typeof event.data.conversation_id === 'string' ? event.data.conversation_id : undefined,
+     };
+     void runMacProposal(proposal);
    }
  }),[]);
- async function openWorkspace(task:string|null=null,quiet=false){
+ async function trackMacTask(proposal: MacProposal, task: MacTask) {
+   if (task.state === 'running') await saveMacReceipt(proposal, task.id, 'running');
+   const deadline = Date.now() + 240_000;
+   let current: MacTask | null = task;
+   while (Date.now() < deadline) {
+     if (current?.state === 'done' || current?.state === 'stopped' || current?.state === 'failed' || current?.state === 'uncertain') {
+       await saveMacReceipt(proposal, task.id, current.state, current.detail);
+       return;
+     }
+     await new Promise(resolve => setTimeout(resolve, 1500));
+     const status = await invoke<{ task: MacTask | null }>('mac_task_status').catch(() => null);
+     if (!status) continue;
+     current = status.task?.id === task.id ? status.task : null;
+     if (!current) break;
+   }
+   await saveMacReceipt(proposal, task.id, 'uncertain', 'Check the Mac worker for its current status.');
+ }
+ async function runMacProposal(proposal: MacProposal) {
+   const attemptId = crypto.randomUUID();
    setOpeningWorkspace(true);
    try {
-     const permission=await invoke<string|null>('open_workspace',{task,quiet});
-     if(permission){if(task)setMacProposal(task);t.setFailure(permission);}
-     else if(task){setMacProposal(current=>current===task?null:current);if(quiet)t.patch({toast:"Mac task submitted."});}
+     if (await invoke<boolean>('try_open_mac_app', { text: proposal.text })) {
+       setMacProposal(current => current?.text === proposal.text ? null : current);
+       await saveMacReceipt(proposal, attemptId, 'done', 'macOS accepted the app launch.');
+       return;
+     }
+     if (!navigator.onLine) throw new Error('Computer use is offline. Try again when your connection returns.');
+     await saveMacReceipt(proposal, attemptId, 'starting').catch(error => t.setFailure(String(error)));
+     const result = await invoke<{ permission?: string; task?: MacTask }>('open_workspace', { task: proposal.text, quiet: true });
+     if (result.permission || !result.task?.id) throw new Error(result.permission || 'The Mac worker did not return a task ID.');
+     if (result.task.state === 'pending') throw new Error('The embedded Mac worker is unavailable in this build.');
+     setMacProposal(current => current?.text === proposal.text ? null : current);
+     void trackMacTask(proposal, result.task).catch(error => t.setFailure(String(error)));
+   } catch (error) {
+     setMacProposal(proposal);
+     const message = error instanceof Error ? error.message : String(error);
+     t.setFailure(message);
+     await saveMacReceipt(proposal, attemptId, 'failed', message).catch(() => {});
+   } finally {
+     setOpeningWorkspace(false);
+   }
+ }
+ async function openWorkspace(){
+   setOpeningWorkspace(true);
+   try {
+     const {permission}=await invoke<{permission?:string}>('open_workspace',{task:null,quiet:false});
+     if(permission)t.setFailure(permission);
    } catch(error) {
-     if(task)setMacProposal(task);
      t.setFailure(String(error));
    }
    finally { setOpeningWorkspace(false); }
@@ -89,9 +138,9 @@ function App(){
      <button onClick={()=>void replyToMac(true)} disabled={replying}>APPROVE ONCE</button>
    </section>}
    {macProposal&&!workspaceSetup&&<div className="mac-proposal" role="status">
-     <div>Mac task proposed</div><p>{macProposal}</p>
+     <div>Mac task could not start</div><p>{macProposal.text}</p>
      <button onClick={()=>setMacProposal(null)} disabled={openingWorkspace}>DISMISS</button>
-     <button onClick={()=>void openWorkspace(macProposal,true)} disabled={openingWorkspace}>{openingWorkspace?'OPENING…':'RETRY MAC TASK'}</button>
+     <button onClick={()=>void runMacProposal(macProposal)} disabled={openingWorkspace}>{openingWorkspace?'OPENING…':'RETRY MAC TASK'}</button>
    </div>}
    {workspaceSetup&&<Form
      help="The OpenBot runtime requires an Intelligence project key for bots, browser tasks, web research, and routines. You can use Mac control without configuring OpenBot."

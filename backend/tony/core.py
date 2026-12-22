@@ -1,6 +1,7 @@
 from __future__ import annotations
 import asyncio
 import os
+import re
 from collections import deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -38,6 +39,12 @@ class TextInput(Strict):
     text: str = Field(min_length=1,max_length=30000)
 class MacTaskInput(Strict):
     text: str = Field(min_length=1, max_length=1200, pattern=r'^[^\x00-\x1f\x7f]+$')
+class MacTaskReceipt(Strict):
+    conversation_id: str = Field(min_length=1, max_length=128)
+    task_id: str = Field(min_length=1, max_length=128)
+    state: str = Field(pattern=r'^(starting|running|done|stopped|failed|uncertain)$')
+    detail: str = Field(default='', max_length=2000)
+
 class ConfirmInput(Strict):
     confirmed: bool
 class EventsInput(Strict):
@@ -107,7 +114,7 @@ class Core:
         text = args.text.strip()
         if not text or redact(text) != text:
             raise ValueError('Provide a Mac task without credentials.')
-        self.emit('mac_task_proposed', {'text': text})
+        self.emit('mac_task_proposed', {'text': text, 'conversation_id': self.provider.cid})
         return {'state': 'proposed', 'message': 'TONY will start the requested Mac task. Sensitive actions may prompt for approval. This receipt does not confirm execution.'}
 
     def retention(self):
@@ -215,8 +222,33 @@ class Core:
         if action=='provider.test':return await self.provider.test_connection()
         if action=='activate':await self.activate();return {'state':self.state.value}
         if action=='sleep':await self.sleep();return {'state':self.state.value}
+        if action=='mac.receipt':
+            v=MacTaskReceipt.model_validate(p)
+            if not self.store.db.execute('SELECT 1 FROM conversations WHERE id=?',(v.conversation_id,)).fetchone():
+                raise ValueError('Conversation no longer exists.')
+            labels = {'starting': 'Connecting to the Mac worker', 'running': 'Mac task started',
+                      'done': 'Mac task finished', 'stopped': 'Mac task stopped',
+                      'failed': 'Mac task failed', 'uncertain': 'Mac task outcome could not be confirmed'}
+            message = labels[v.state] + ('. ' + redact(v.detail) if v.detail else '.')
+            self.store.message(v.conversation_id,'assistant',message,'mac:'+v.task_id+':'+v.state)
+            self.emit('mac_task_receipt',{})
+            return {'saved':True}
         if action=='text':
-            v=TextInput.model_validate(p);await self.wake.stop();await self.provider.text(v.text);return {'sent':True}
+            v=TextInput.model_validate(p)
+            await self.wake.stop()
+            if ('request_mac_task' in self.tools.tools and len(v.text) <= 1200
+                and re.match(r'^open (?:google )?chrome and (?:check|read|summari[sz]e|inspect)\b', v.text.strip(), re.I)
+                and re.search(r'\b(?:open tab|current tab|tab (?:that is|that’s|is) open|already open)\b', v.text, re.I)):
+                native_task = MacTaskInput(text=v.text.strip())
+                if redact(native_task.text) != native_task.text:
+                    raise ValueError('Provide a Mac task without credentials.')
+                if not self.provider.cid:
+                    self.provider.cid = self.store.create_conversation()
+                self.last_message = self.store.message(self.provider.cid,'user',native_task.text)
+                self.propose_mac_task(native_task)
+            else:
+                await self.provider.text(v.text)
+            return {'sent':True}
         if action=='mute':
             self.audio.muted=not self.audio.muted
             if self.provider.session:self.transition(State.muted if self.audio.muted else State.listening)

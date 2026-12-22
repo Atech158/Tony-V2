@@ -65,9 +65,34 @@ def test_mac_tool_only_proposes_a_task(tmp_path, monkeypatch):
     assert result['ok']
     assert result['data']['state'] == 'proposed'
     assert core.events[-1]['kind'] == 'mac_task_proposed'
-    assert core.events[-1]['data'] == {'text': 'Open Calculator'}
+    assert core.events[-1]['data'] == {'text': 'Open Calculator', 'conversation_id': None}
     assert not core.tools.execute('request_mac_task', {'text': '  '})['ok']
     assert not core.tools.execute('request_mac_task', {'text': 'Open\nCalculator'})['ok']
+
+
+@pytest.mark.asyncio
+async def test_open_chrome_tab_request_and_worker_result_appear_in_chat(tmp_path, monkeypatch):
+    from tony.core import Core
+
+    monkeypatch.setenv('TONY_WORKSPACE_ENABLED', '1')
+    core = Core(tmp_path)
+    text = 'Open chrome and check the insights in my yt studio tab that is open'
+    await core.rpc(RPC(action='text', params={'text': text}))
+    event = core.events[-1]
+    assert event['kind'] == 'mac_task_proposed'
+    assert event['data'] == {'text': text, 'conversation_id': core.provider.cid}
+
+    params = {'conversation_id': core.provider.cid, 'task_id': 'worker-task'}
+    await core.rpc(RPC(action='mac.receipt', params={**params, 'state': 'running'}))
+    result = RPC(action='mac.receipt', params={**params, 'state': 'done', 'detail': 'Studio showed 123 views.'})
+    await core.rpc(result)
+    await core.rpc(result)
+    messages = core.store.conversation(core.provider.cid)['messages']
+    assert [(message['role'], message['content']) for message in messages] == [
+        ('user', text),
+        ('assistant', 'Mac task started.'),
+        ('assistant', 'Mac task finished. Studio showed 123 views.'),
+    ]
 
 
 def test_workspace_capabilities_distinguish_mac_tasks_and_openbot_setup(tmp_path, monkeypatch):

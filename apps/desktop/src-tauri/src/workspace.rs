@@ -181,7 +181,7 @@ pub async fn try_open_mac_app(text: String) -> Result<bool, String> {
 }
 
 #[tauri::command]
-pub async fn open_workspace(app: tauri::AppHandle, task: Option<String>) -> Result<Option<String>, String> {
+pub async fn open_workspace(app: tauri::AppHandle, task: Option<String>, quiet: Option<bool>) -> Result<Option<String>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let shared = app.state::<Workspace>();
         let mut managed = shared.0.lock().map_err(|_| "Workspace state unavailable")?;
@@ -210,15 +210,25 @@ pub async fn open_workspace(app: tauri::AppHandle, task: Option<String>) -> Resu
             let client = reqwest::Client::builder().timeout(Duration::from_secs(15))
                 .redirect(reqwest::redirect::Policy::none()).no_proxy().build().map_err(|e| e.to_string())?;
             let origin = runtime.origin.origin().ascii_serialization();
-            tauri::async_runtime::block_on(async {
-                let response = client.post(url).header("Origin", origin)
-                    .header("X-Tony-Workspace-Session", runtime.web_session.as_str())
-                    .json(&serde_json::json!({"text": text})).send().await
-                    .map_err(|_| "Could not submit the task for Workspace approval.".to_string())?;
-                if response.status().is_success() { return Ok(()); }
-                let body: serde_json::Value = response.json().await.unwrap_or_default();
-                Err(body["error"].as_str().unwrap_or("Workspace could not accept the proposal.").to_string())
-            })?;
+            let mut submitted = false;
+            for attempt in 0..6 {
+                let result = tauri::async_runtime::block_on(async {
+                    let response = client.post(url.clone()).header("Origin", origin.as_str())
+                        .header("X-Tony-Workspace-Session", runtime.web_session.as_str())
+                        .json(&serde_json::json!({"text": &text})).send().await
+                        .map_err(|_| "Could not submit the task to Workspace.".to_string())?;
+                    if response.status() == reqwest::StatusCode::SERVICE_UNAVAILABLE && attempt < 5 {
+                        return Ok(false);
+                    }
+                    if response.status().is_success() { return Ok(true); }
+                    let body: serde_json::Value = response.json().await.unwrap_or_default();
+                    Err(body["error"].as_str().unwrap_or("Workspace could not accept the task.").to_string())
+                })?;
+                if result { submitted = true; break; }
+                std::thread::sleep(Duration::from_millis(350));
+            }
+            if !submitted { return Err("Mac control did not become ready.".into()); }
+            if quiet.unwrap_or(false) { return Ok(None); }
         }
         if let Some(window) = app.get_webview_window("workspace") {
             window.show().and_then(|_| window.set_focus()).map_err(|e| e.to_string())?;

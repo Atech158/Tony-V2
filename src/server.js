@@ -106,7 +106,7 @@ export async function startDashboard({ transport, openbotAvailable, macWorker } 
             try { await macWorker.ready(); }
             catch { throw error(503, 'Mac control is unavailable. Grant TONY permissions, then reopen Workspace.'); }
           }
-          return { task: mac.request(body.text) };
+          return { task: macWorker ? await mac.runRequestedTask(body.text) : mac.request(body.text) };
         }
         break;
       case '/api/mac/approve':

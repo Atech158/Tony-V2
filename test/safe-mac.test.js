@@ -29,3 +29,14 @@ test('only fixed Finder folder navigation can open a path automatically', () => 
   assert.equal(safeMacOpen('Open Downloads and remove the oldest item'), null);
   assert.equal(safeMacOpen('Open /tmp/Downloads'), null);
 });
+
+test('a user-requested embedded task reaches the guarded worker without a blanket approval', async () => {
+  const seen = [];
+  const mac = macApprovals({
+    async start(text) { seen.push(text); return { task_id: 12 }; },
+    async status(id) { return { task_id: id, state: 'running' }; }
+  });
+  assert.equal((await mac.runRequestedTask('Type hello into the current draft')).state, 'running');
+  assert.deepEqual(seen, ['Type hello into the current draft']);
+  await assert.rejects(mac.runRequestedTask('Type it again'), { status: 409 });
+});

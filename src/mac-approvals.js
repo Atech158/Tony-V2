@@ -21,6 +21,11 @@ export function macApprovals(worker) {
     return snapshot();
   }
 
+  async function runRequestedTask(text) {
+    request(text);
+    return approve(task.id);
+  }
+
   async function launchApp(text, open) {
     request(text);
     task.state = 'opening';
@@ -93,5 +98,5 @@ export function macApprovals(worker) {
     return snapshot();
   }
 
-  return { request, launchApp, snapshot, approve, cancel, status, stop };
+  return { request, runRequestedTask, launchApp, snapshot, approve, cancel, status, stop };
 }

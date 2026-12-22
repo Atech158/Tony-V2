@@ -1,13 +1,16 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync } from 'node:fs';
 
 if (process.platform !== 'darwin') throw new Error('Use npm run dev for the web preview. The TONY app builds on macOS.');
 const python = spawnSync(process.execPath, ['scripts/check-desktop-python.mjs'], { stdio: 'inherit' });
 if (python.status !== 0) process.exit(python.status ?? 1);
 const resources = 'apps/desktop/src-tauri/binaries';
 mkdirSync(resources + '/tony-backend', { recursive: true });
-if (!existsSync(resources + '/tony-workspace/skydive/libTonySkydive.dylib')) {
-  const result = spawnSync(process.execPath, ['scripts/prepare-skydive.mjs'], { stdio: 'inherit' });
+const library = resources + '/tony-workspace/skydive/libTonySkydive.dylib';
+const sources = ['scripts/prepare-skydive.mjs', 'mac/skydive/TonySkydive.swift', 'mac/skydive/BrainConnection.swift'];
+const brain = resources + '/tony-workspace/skydive/brain/python/bin/python3';
+if (!existsSync(library) || !existsSync(brain) || sources.some(file => statSync(file).mtimeMs > statSync(library).mtimeMs)) {
+  const result = spawnSync(process.execPath, ['scripts/prepare-skydive.mjs', ...(existsSync(brain) ? ['--native-only'] : [])], { stdio: 'inherit' });
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 const child = spawn('../../../node_modules/.bin/tauri', ['dev'], { cwd: 'apps/desktop/src-tauri', stdio: 'inherit' });

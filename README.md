@@ -1,6 +1,6 @@
 # TONY V2
 
-TONY V2 brings the original [TONY desktop interface](https://github.com/Atech158/TONY), including its voice-driven core and waveform, into the macOS app with Bots, browser tasks, routines, file history, and Mac computer use. Open **Workspace** from the TONY window to use those tools. Opening a recognized Mac app or showing Desktop, Documents, or Downloads in Finder runs immediately. For other Mac tasks, ask the main chat and choose **Review in Workspace** and **Approve once** when prompted. Read-only terminal commands run directly inside the existing sandbox.
+TONY V2 brings the original [TONY desktop interface](https://github.com/Atech158/TONY), including its voice-driven core and waveform, into the macOS app with Bots, browser tasks, routines, file history, and Mac computer use. Open **Workspace** from the TONY window to use those tools. Opening a recognized Mac app or showing Desktop, Documents, or Downloads in Finder runs immediately. Explicitly requested Mac tasks start directly. Open Skydive prompts in TONY for steps it flags as sensitive, such as sending, payments or deletion. Read-only terminal commands run directly inside the existing sandbox.
 
 ## First launch
 
@@ -9,7 +9,7 @@ TONY V2 brings the original [TONY desktop interface](https://github.com/Atech158
 - Grant Screen Recording and Accessibility to **TONY** in macOS System Settings when prompted. Reopen Workspace after granting permission. Enable Input Monitoring for TONY if macOS asks for it to support the native stop gesture.
 - If you enable OpenBot, its published backend uses Docker. Install Docker Desktop or select a compatible local Docker context once. TONY can start Docker Desktop if its daemon is offline.
 
-TONY bundles Anil Matcha’s Open Skydive planner and links its Swift desktop client into TONY’s process. The app uses an owner-only Unix socket for native computer control and retains TONY’s approval before task submission. The upstream client denies its own sensitive confirmations in this embedded mode. OpenBot runs its published backend in a private, app-managed Docker network, with an authenticated subprocess channel to TONY. OpenBot containers do not publish host ports. There are no user-configured OpenBot or Open Skydive API URLs, service ports, or local connection tokens. The Workspace is an app window served by a private loopback UI with a per-launch session credential.
+TONY bundles Anil Matcha’s Open Skydive planner and links its Swift desktop client into TONY’s process. The app uses an owner-only Unix socket for native computer control and keeps Open Skydive’s command-level safety checks. TONY prompts for sensitive actions. OpenBot runs its published backend in a private, app-managed Docker network, with an authenticated subprocess channel to TONY. OpenBot containers do not publish host ports. There are no user-configured OpenBot or Open Skydive API URLs, service ports, or local connection tokens. The Workspace is an app window served by a private loopback UI with a per-launch session credential.
 
 OpenBot’s stored Bots and routines live in its Docker volumes. Scheduled work runs while Workspace’s managed backend is up. Quitting TONY stops its Workspace engine stack. Open TONY again to resume. Existing TONY installations keep their separate data and update channel.
 

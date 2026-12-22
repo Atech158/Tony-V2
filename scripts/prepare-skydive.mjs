@@ -27,9 +27,25 @@ const swiftTarget = path.join(packagePath, 'Sources/TonySkydive');
 fs.mkdirSync(swiftTarget, { recursive: true });
 fs.copyFileSync('mac/skydive/TonySkydive.swift', path.join(swiftTarget, 'TonySkydive.swift'));
 fs.copyFileSync('mac/skydive/BrainConnection.swift', path.join(packagePath, 'Sources/OpenSkydiveClient/BrainConnection.swift'));
+const upstreamClient = spawnSync('git', ['show', 'HEAD:app/Sources/OpenSkydiveClient/ClientSession.swift'], { cwd: upstream, encoding: 'utf8' });
+if (upstreamClient.status !== 0) throw new Error('Could not read the pinned Swift client.');
+const configAnchor = '    public var autoConfirm: Bool? = nil';
+const replyAnchor = '        if let o = overlay {\n            o.model.requestConfirm(id: r.confirm_id, summary: r.summary,';
+if (!upstreamClient.stdout.includes(configAnchor) || !upstreamClient.stdout.includes(replyAnchor)) {
+  throw new Error('Pinned Open Skydive confirmation hook changed.');
+}
+const client = upstreamClient.stdout
+  .replace(configAnchor, configAnchor + '\n    public var nativeConfirmation: ((ConfirmRequest) -> Bool)?')
+  .replace(replyAnchor, `        if let confirm = config.nativeConfirmation {
+            let approved = confirm(r)
+            send(EventType.confirmReply, ConfirmReply(confirmID: r.confirm_id, approved: approved))
+            return
+        }
+` + replyAnchor);
+fs.writeFileSync(path.join(packagePath, 'Sources/OpenSkydiveClient/ClientSession.swift'), client);
 const patched = manifest.stdout
   .replace('products: [', 'products: [\n        .library(name: "TonySkydive", type: .dynamic, targets: ["TonySkydive"]),')
-  .replace('targets: [\n        // Pure Foundation', 'targets: [\n        .target(name: "TonySkydive", dependencies: ["OpenSkydiveClient"], swiftSettings: v5),\n        // Pure Foundation');
+  .replace('targets: [\n        // Pure Foundation', 'targets: [\n        .target(name: "TonySkydive", dependencies: ["OpenSkydiveClient", "OpenSkydiveCore"], swiftSettings: v5),\n        // Pure Foundation');
 if (!patched.includes('.target(name: "TonySkydive"')) throw new Error('Pinned Swift package layout changed.');
 fs.writeFileSync(path.join(packagePath, 'Package.swift'), patched);
 run('swift', ['build', '-c', 'release', '--product', 'TonySkydive'], packagePath);

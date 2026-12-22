@@ -28,17 +28,18 @@ function App(){
      if(!navigator.onLine){setMacProposal(text);continue;}
      void invoke<boolean>('try_open_mac_app',{text}).then(opened=>{
        if(opened)t.patch({toast:'macOS accepted the app launch.'});
-       else setMacProposal(text);
+       else void openWorkspace(text,true);
      }).catch(error=>t.setFailure(String(error)));
    }
  }),[]);
- async function openWorkspace(task:string|null=null){
+ async function openWorkspace(task:string|null=null,quiet=false){
    setOpeningWorkspace(true);
    try {
-     const permission=await invoke<string|null>('open_workspace',{task});
-     if(permission)t.setFailure(permission);
-     else if(task)setMacProposal(current=>current===task?null:current);
+     const permission=await invoke<string|null>('open_workspace',{task,quiet});
+     if(permission){if(task)setMacProposal(task);t.setFailure(permission);}
+     else if(task){setMacProposal(current=>current===task?null:current);if(quiet)t.patch({toast:"Mac task submitted."});}
    } catch(error) {
+     if(task)setMacProposal(task);
      t.setFailure(String(error));
    }
    finally { setOpeningWorkspace(false); }
@@ -61,7 +62,7 @@ function App(){
    {macProposal&&!workspaceSetup&&<div className="mac-proposal" role="status">
      <div>Mac task proposed</div><p>{macProposal}</p>
      <button onClick={()=>setMacProposal(null)} disabled={openingWorkspace}>DISMISS</button>
-     <button onClick={()=>void openWorkspace(macProposal)} disabled={openingWorkspace}>{openingWorkspace?'OPENING…':'REVIEW IN WORKSPACE'}</button>
+     <button onClick={()=>void openWorkspace(macProposal)} disabled={openingWorkspace}>{openingWorkspace?'OPENING…':'RETRY IN WORKSPACE'}</button>
    </div>}
    {workspaceSetup&&<Form
      form={{title:'OPTIONAL OPENBOT SETUP',fields:[{key:'key',label:'CopilotKit Intelligence project key',value:'',secret:true}]}}

@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { access, cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +26,7 @@ if (process.platform === 'darwin') {
     '/Applications/Docker.app/Contents/Resources/bin'
   ].join(':');
 }
-let composeEnv, brain, bridge, openbotStartup, openbotReady = false, dashboard, socketDirectory, shutdown, ownsLock = false, interrupted = false, stopOpenBot = false;
+let composeEnv, bridge, openbotStartup, openbotReady = false, dashboard, shutdown, ownsLock = false, interrupted = false, stopOpenBot = false;
 const lifetime = new AbortController();
 
 function command(file, args, { cwd = root, env = baseEnv, stdio = 'inherit', signal } = {}) {
@@ -147,9 +147,6 @@ async function launch() {
   if (process.platform !== 'darwin') throw new Error('The integrated Mac launcher requires macOS. Use npm run workspace:dev for the standalone dashboard.');
   const intelligence = process.env.CPK_INTELLIGENCE_API_KEY || process.env.INTELLIGENCE_API_KEY;
   if (process.env.JARVIS_PARENT_PIPE !== '1') throw new Error('Open the Workspace from the TONY desktop app.');
-  const skydive = process.env.JARVIS_SKYDIVE_DIR || join(root, 'skydive');
-  const python = join(skydive, 'brain', 'python', 'bin', 'python3');
-  if (!await exists(python)) throw new Error('The embedded Mac engine is missing. Run the desktop preparation step or install a complete TONY release.');
   await mkdir(data, { recursive: true, mode: 0o700 });
   try { await mkdir(lock); ownsLock = true; }
   catch (error) {
@@ -158,47 +155,22 @@ async function launch() {
   }
 
   lifetime.signal.throwIfAborted();
-  socketDirectory = await mkdtemp('/tmp/tony-v2-');
-  const worker = localSkydive(join(socketDirectory, 'c'));
-  brain = command(python, ['-I', '-B', '-u', join(skydive, 'brain.py'), socketDirectory], {
-    env: {
-      ...baseEnv,
-      GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
-      OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY || '',
-      TONY_SKYDIVE_PROVIDER: process.env.TONY_SKYDIVE_PROVIDER ||
-        (process.env.OPENROUTER_API_KEY && !process.env.GEMINI_API_KEY
-          ? 'openrouter:google/gemini-2.5-flash-lite' : 'gemini:gemini-3.5-flash-lite')
-    },
-    stdio: ['ignore', 'ignore', 'inherit']
-  });
-  const brainDone = finished(brain);
-  // Attach the exit listener before awaiting socket setup.
-  const nativeSocket = join(socketDirectory, 's');
-  await Promise.race([
-    waitUntil(() => exists(nativeSocket), 'The embedded Mac engine did not start.', 15000),
-    brainDone.then(() => { throw new Error('The embedded Mac engine exited during startup.'); })
-  ]);
-  console.log('TONY native session ' + nativeSocket);
-  lifetime.signal.throwIfAborted();
+  const controlSocket = process.env.TONY_SKYDIVE_CONTROL_SOCKET;
+  const macWorker = controlSocket ? localSkydive(controlSocket) : undefined;
   dashboard = await startDashboard({
     transport: intelligence ? (url, options) => bridge.transport(url, options) : undefined,
     openbotAvailable: () => openbotReady,
-    macWorker: worker
+    macWorker
   });
   if (intelligence) openbotStartup = startOpenBot(intelligence).then(() => {
     openbotReady = true;
   }).catch(() => {
     if (!interrupted) console.error('OpenBot startup failed. Mac control is still available.');
   });
-  await Promise.race([
-    new Promise(resolve => {
-      if (interrupted) resolve();
-      else lifetime.signal.addEventListener('abort', resolve, { once: true });
-    }),
-    brainDone.then(() => {
-      if (!interrupted) throw new Error('The embedded Mac engine exited.');
-    })
-  ]);
+  await new Promise(resolve => {
+    if (interrupted) resolve();
+    else lifetime.signal.addEventListener('abort', resolve, { once: true });
+  });
 }
 
 async function cleanup() {
@@ -207,9 +179,7 @@ async function cleanup() {
     await dashboard?.close();
     lifetime.abort();
     await openbotStartup;
-    brain?.kill('SIGTERM');
     bridge?.close();
-    if (socketDirectory) await rm(socketDirectory, { recursive: true, force: true });
     if (stopOpenBot) {
       try {
         const child = compose(['stop']);

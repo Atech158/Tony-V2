@@ -71,12 +71,15 @@ def test_mac_tool_only_proposes_a_task(tmp_path, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_open_chrome_tab_request_and_worker_result_appear_in_chat(tmp_path, monkeypatch):
+@pytest.mark.parametrize('text', [
+    'Open chrome and check the insights in my yt studio tab that is open',
+    'Open Chrome and check the insights from my open YouTube Studio.',
+])
+async def test_open_chrome_tab_request_and_worker_result_appear_in_chat(tmp_path, monkeypatch, text):
     from tony.core import Core
 
     monkeypatch.setenv('TONY_WORKSPACE_ENABLED', '1')
     core = Core(tmp_path)
-    text = 'Open chrome and check the insights in my yt studio tab that is open'
     await core.rpc(RPC(action='text', params={'text': text}))
     event = core.events[-1]
     assert event['kind'] == 'mac_task_proposed'

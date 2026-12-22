@@ -12,7 +12,7 @@ async fn microphone_permission(request: bool) -> Result<String,String> {
  tauri::async_runtime::spawn_blocking(move || microphone::permission(request)).await.map_err(|_|"Microphone permission check failed".to_string())?
 }
 
-struct Backend { child: Mutex<Child>, stdin: Mutex<Option<ChildStdin>>, port: u16, token: String, client: reqwest::Client }
+struct Backend { child: Mutex<Child>, stdin: Mutex<Option<ChildStdin>>, port: u16, skydive_directory: Option<String>, token: String, client: reqwest::Client }
 impl Drop for Backend {
  fn drop(&mut self) {
   self.stdin.lock().unwrap().take();
@@ -33,7 +33,10 @@ fn start_backend(app: &tauri::App) -> Result<Backend, Box<dyn std::error::Error>
  let mut command;
  if cfg!(debug_assertions) {
    let root=std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
-   command=Command::new(root.join(".venv/bin/python"));command.args(["-m","tony.server"]).current_dir(root);
+   command=Command::new(root.join(".venv/bin/python"));command.args(["-m","tony.server"]).current_dir(&root);
+   command.env("PYTHONPATH", root.join(".jarvis/build/open-skydive/src"));
+   let env_file = root.join(".env");
+   if env_file.is_file() { command.env("TONY_SKYDIVE_DEV_ENV", env_file); }
  } else {
    command=Command::new(app.path().resource_dir()?.join("binaries/tony-backend/tony-backend"));
  }
@@ -51,7 +54,8 @@ fn start_backend(app: &tauri::App) -> Result<Backend, Box<dyn std::error::Error>
   Err(_)=>{let _=child.kill();let _=child.wait();return Err("TONY’s local Python backend could not start. Check the backend error above. For source builds, install dependencies in a Python 3.12 .venv.".into());}
  };
  let port=ready["port"].as_u64().ok_or("Backend startup failed")? as u16;
- Ok(Backend{child:Mutex::new(child),stdin:Mutex::new(Some(stdin)),port,token,client:reqwest::Client::builder().timeout(std::time::Duration::from_secs(45)).build()?})
+ let skydive_directory = ready["skydive_directory"].as_str().map(str::to_owned);
+ Ok(Backend{skydive_directory,child:Mutex::new(child),stdin:Mutex::new(Some(stdin)),port,token,client:reqwest::Client::builder().timeout(std::time::Duration::from_secs(45)).build()?})
 }
 fn main(){
  tauri::Builder::default()

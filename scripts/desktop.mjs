@@ -12,9 +12,12 @@ const resources = 'apps/desktop/src-tauri/binaries';
 mkdirSync(resources + '/tony-backend', { recursive: true });
 const library = resources + '/tony-workspace/skydive/libTonySkydive.dylib';
 const sources = ['scripts/prepare-skydive.mjs', 'mac/skydive/TonySkydive.swift', 'mac/skydive/BrainConnection.swift'];
-const brain = resources + '/tony-workspace/skydive/brain/python/bin/python3';
-if (!existsSync(library) || !existsSync(brain) || sources.some(file => statSync(file).mtimeMs > statSync(library).mtimeMs)) {
-  const result = spawnSync(process.execPath, ['scripts/prepare-skydive.mjs', ...(existsSync(brain) ? ['--native-only'] : [])], { stdio: 'inherit' });
+const upstream = '.jarvis/build/open-skydive/src';
+const planner = spawnSync('.venv/bin/python', ['-c', 'import dotenv, openskydive.server'], {
+  env: { ...process.env, PYTHONPATH: upstream }, stdio: 'ignore'
+});
+if (!existsSync(library) || planner.status !== 0 || sources.some(file => statSync(file).mtimeMs > statSync(library).mtimeMs)) {
+  const result = spawnSync(process.execPath, ['scripts/prepare-skydive.mjs'], { stdio: 'inherit' });
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 const child = spawn('../../../node_modules/.bin/tauri', ['dev'], { cwd: 'apps/desktop/src-tauri', stdio: 'inherit' });

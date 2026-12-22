@@ -21,7 +21,7 @@ struct Launcher {
 impl Drop for Launcher {
     fn drop(&mut self) {
         self.stdin.take();
-        // Jarvis owns the worker subprocesses and Compose teardown. Wait off
+        // Jarvis owns the OpenBot bridge and Compose teardown. Wait off
         // the UI thread where possible, with a bound for a broken launcher.
         for _ in 0..350 {
             if self.child.try_wait().ok().flatten().is_some() {
@@ -75,6 +75,8 @@ fn start(app: &tauri::AppHandle) -> Result<Launcher, String> {
         let root = app.path().resource_dir().map_err(|e| e.to_string())?.join("binaries/tony-workspace");
         (root.clone(), root.join("node"), root.join("skydive"))
     };
+    let backend = app.state::<crate::Backend>();
+    let skydive_directory = backend.skydive_directory.as_deref();
     let intelligence = credential("intelligence");
     let config = root.join(".env");
     let mut command = Command::new(node);
@@ -86,12 +88,14 @@ fn start(app: &tauri::AppHandle) -> Result<Launcher, String> {
     let mut bytes = [0u8; 32];
     OsRng.fill_bytes(&mut bytes);
     let web_session: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    if let Some(directory) = skydive_directory {
+        command.env("TONY_SKYDIVE_CONTROL_SOCKET", PathBuf::from(directory).join("c"));
+    }
     let mut child = command
         .arg(root.join("scripts/launch.js"))
         .current_dir(&root)
         .env("PORT", "0")
         .env("JARVIS_DESKTOP_SESSION", &web_session)
-        .env("JARVIS_SKYDIVE_DIR", &embedded)
         .env("JARVIS_RUNTIME_DIR", data.join("runtime"))
         .env("JARVIS_HISTORY_DIR", data.join("file-history"))
         .env("JARVIS_PARENT_PIPE", "1")
@@ -112,14 +116,10 @@ fn start(app: &tauri::AppHandle) -> Result<Launcher, String> {
         let _ = diagnostic_sender.send(last);
     });
     std::thread::spawn(move || {
-        let mut socket = None;
         for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-            if let Some(path) = line.strip_prefix("TONY native session ") {
-                if path.starts_with("/tmp/tony-v2-") && path.ends_with("/s") { socket = Some(path.to_owned()); }
-            }
             if let Some(raw) = line.strip_prefix("Jarvis listening at http://127.0.0.1:") {
                 if let Ok(port) = raw.parse::<u16>() {
-                    if port != 0 { let _ = sender.send((port, socket.take())); }
+                    if port != 0 { let _ = sender.send(port); }
                 }
             }
         }
@@ -129,13 +129,15 @@ fn start(app: &tauri::AppHandle) -> Result<Launcher, String> {
         origin: tauri::Url::parse("http://127.0.0.1").expect("literal loopback URL"),
         native: None, native_started: false, web_session,
     };
-    let (port, socket) = receiver.recv_timeout(Duration::from_secs(600)).map_err(|_| {
+    let port = receiver.recv_timeout(Duration::from_secs(600)).map_err(|_| {
         let reason = diagnostic_receiver.try_recv().unwrap_or_default();
         if reason.is_empty() { "Jarvis did not become ready. Check Docker and TONY’s workspace setup.".to_string() }
         else { format!("Jarvis could not start. {reason}") }
     })?;
     launcher.origin.set_port(Some(port)).map_err(|_| "Invalid Jarvis port")?;
-    launcher.native = socket.map(|path| (embedded.join("libTonySkydive.dylib"), path));
+    launcher.native = skydive_directory.map(|directory| {
+        (embedded.join("libTonySkydive.dylib"), format!("{directory}/s"))
+    });
     Ok(launcher)
 }
 

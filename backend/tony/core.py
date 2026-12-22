@@ -238,7 +238,7 @@ class Core:
             await self.wake.stop()
             if ('request_mac_task' in self.tools.tools and len(v.text) <= 1200
                 and re.match(r'^open (?:google )?chrome and (?:check|read|summari[sz]e|inspect)\b', v.text.strip(), re.I)
-                and re.search(r'\b(?:open tab|current tab|tab (?:that is|that’s|is) open|already open)\b', v.text, re.I)):
+                and re.search(r'\b(?:open tab|current tab|tab (?:that is|that’s|is) open|already open|open youtube studio)\b', v.text, re.I)):
                 native_task = MacTaskInput(text=v.text.strip())
                 if redact(native_task.text) != native_task.text:
                     raise ValueError('Provide a Mac task without credentials.')

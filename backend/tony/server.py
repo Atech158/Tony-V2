@@ -6,11 +6,13 @@ import secrets
 import signal
 import sys
 from pathlib import Path
+from contextlib import AsyncExitStack
 from aiohttp import web
 from platformdirs import user_data_path
 from pydantic import ValidationError
 from .contracts import RPC
 from .core import Core
+from .skydive import embedded_skydive
 
 ALLOWED_ORIGINS={'http://localhost:1420','http://127.0.0.1:1420','tauri://localhost','http://tauri.localhost','https://tauri.localhost'}
 
@@ -48,18 +50,27 @@ async def main():
     core=Core(data_dir);runner=web.AppRunner(create_app(core,token),access_log=None)
     await runner.setup();site=web.TCPSite(runner,'127.0.0.1',0);await site.start()
     port=site._server.sockets[0].getsockname()[1]
-    print(json.dumps({'port':port,'ready':True}),flush=True)
-    await core.start()
-    stop=asyncio.Event();loop=asyncio.get_running_loop()
-    for sig in (signal.SIGTERM,signal.SIGINT):
-        try:loop.add_signal_handler(sig,stop.set)
-        except NotImplementedError:pass
-    async def parent_watch():
-        while await asyncio.to_thread(sys.stdin.readline):pass
-        stop.set()
-    watcher=asyncio.create_task(parent_watch())
-    try:await stop.wait()
-    finally:
-        watcher.cancel();await core.close();await runner.cleanup()
+    async with AsyncExitStack() as runtime:
+        skydive_directory = None
+        if sys.platform == 'darwin' and os.environ.get('TONY_WORKSPACE_ENABLED') == '1':
+            try:
+                skydive_directory = await runtime.enter_async_context(
+                    embedded_skydive(core.credentials, data_dir, os.environ.get('TONY_SKYDIVE_DEV_ENV'))
+                )
+            except (ImportError, OSError, ValueError):
+                core.error('Embedded Open Skydive could not initialize. Check the TONY installation.')
+        print(json.dumps({'port':port,'ready':True,'skydive_directory':skydive_directory}),flush=True)
+        await core.start()
+        stop=asyncio.Event();loop=asyncio.get_running_loop()
+        for sig in (signal.SIGTERM,signal.SIGINT):
+            try:loop.add_signal_handler(sig,stop.set)
+            except NotImplementedError:pass
+        async def parent_watch():
+            while await asyncio.to_thread(sys.stdin.readline):pass
+            stop.set()
+        watcher=asyncio.create_task(parent_watch())
+        try:await stop.wait()
+        finally:
+            watcher.cancel();await core.close();await runner.cleanup()
 
 if __name__=='__main__':asyncio.run(main())

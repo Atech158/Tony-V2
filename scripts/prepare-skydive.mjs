@@ -8,7 +8,6 @@ const backends = path.resolve('.jarvis/build');
 const upstream = path.join(backends, 'open-skydive');
 const revision = '6dc228ca6352938b2599c2b9901977278c661e5c';
 const target = path.join(staging, 'skydive');
-const scratch = path.join(backends, 'skydive-app');
 
 function run(file, args, cwd = root) {
   const result = spawnSync(file, args, { cwd, stdio: 'inherit' });
@@ -19,6 +18,18 @@ fs.mkdirSync(backends, { recursive: true });
 if (!fs.existsSync(upstream)) run('git', ['clone', '--depth', '1', '--branch', 'v0.1.4', 'https://github.com/Anil-matcha/open-skydive.git', upstream]);
 const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: upstream, encoding: 'utf8' });
 if (head.stdout?.trim() !== revision) throw new Error('Unexpected Open Skydive source revision.');
+// Install the planner's dependencies into TONY's existing Python environment.
+const dependencies = `
+import pathlib, tomllib, subprocess, sys
+upstream = pathlib.Path(sys.argv[1])
+dependencies = tomllib.loads((upstream / "pyproject.toml").read_text())["project"]["dependencies"]
+# These libraries are shared with Gemini Live. Keep TONY's tested pins.
+shared = {"websockets": "16.1.1", "idna": "3.21"}
+requirements = [name + "==" + shared[name] if (name := dep.split("==", 1)[0]) in shared else dep
+                for dep in dependencies]
+subprocess.run([sys.executable, "-m", "pip", "install", *requirements], check=True)
+`;
+run('.venv/bin/python', ['-c', dependencies, upstream]);
 // Restore the exact upstream build file before applying the deterministic embedding additions.
 const manifest = spawnSync('git', ['show', 'HEAD:app/Package.swift'], { cwd: upstream, encoding: 'utf8' });
 if (manifest.status !== 0) throw new Error('Could not read the pinned Swift package.');
@@ -54,25 +65,9 @@ const output = spawnSync('swift', ['build', '-c', 'release', '--show-bin-path'],
 if (output.status !== 0) throw new Error('Could not locate the native library.');
 fs.mkdirSync(target, { recursive: true });
 fs.copyFileSync(path.join(output.stdout.trim(), 'libTonySkydive.dylib'), path.join(target, 'libTonySkydive.dylib'));
-fs.copyFileSync('mac/skydive/brain.py', path.join(target, 'brain.py'));
 fs.copyFileSync(path.join(upstream, 'LICENSE'), path.join(target, 'LICENSE-OpenSkydive.txt'));
 const identity = process.env.APPLE_SIGNING_IDENTITY || '';
 run('codesign', ['--force', '--sign', identity || '-', path.join(target, 'libTonySkydive.dylib')]);
-if (process.argv.includes('--native-only')) process.exit(0);
-run('.venv/bin/python', [path.join(upstream, 'scripts/dmg_brain.py'), 'stage', '--app', scratch, '--cache', path.join(backends, 'cache')]);
+// Remove artifacts from source builds that previously used a standalone planner.
 fs.rmSync(path.join(target, 'brain'), { recursive: true, force: true });
-fs.cpSync(path.join(scratch, 'Contents/Resources/brain'), path.join(target, 'brain'), { recursive: true, verbatimSymlinks: true });
-const workerSigning = `
-import runpy, subprocess, sys
-from pathlib import Path
-helper = runpy.run_path(sys.argv[1])
-root = Path(sys.argv[2])
-work = Path(sys.argv[3])
-identity = sys.argv[4] or None
-libraries, executables = helper["macho_files"](root)
-entitlements = helper["brain_entitlements"](identity is None, work)
-for start in range(0, len(libraries), 64):
-    subprocess.run(helper["codesign_args"](identity) + list(map(str, libraries[start:start + 64])), check=True)
-subprocess.run(helper["codesign_args"](identity, entitlements) + list(map(str, executables)), check=True)
-`;
-run('.venv/bin/python', ['-c', workerSigning, path.join(upstream, 'scripts/dmg_brain.py'), path.join(target, 'brain'), backends, identity]);
+fs.rmSync(path.join(target, 'brain.py'), { force: true });

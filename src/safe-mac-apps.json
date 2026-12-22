@@ -1,0 +1,11 @@
+{
+  "activity monitor": "com.apple.ActivityMonitor",
+  "calculator": "com.apple.calculator",
+  "calendar": "com.apple.iCal",
+  "dictionary": "com.apple.Dictionary",
+  "finder": "com.apple.finder",
+  "notes": "com.apple.Notes",
+  "preview": "com.apple.Preview",
+  "safari": "com.apple.Safari",
+  "textedit": "com.apple.TextEdit"
+}

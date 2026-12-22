@@ -237,6 +237,10 @@ $('voice').onclick = run(async () => {
     async onMacRequest(text, signal) {
       if (signal.aborted || !navigator.onLine) return { state: 'unavailable' };
       const { task } = await api('mac/request', { text });
+      if (task.state !== 'pending') {
+        renderMac(task);
+        return { state: task.state, message: task.detail };
+      }
       const cancel = () => {
         void api('mac/cancel', { id: task.id }).then(({ task }) => renderMac(task)).catch(() => {});
       };

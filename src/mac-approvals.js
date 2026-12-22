@@ -2,7 +2,7 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 
 export function macApprovals(worker) {
   let task;
-  const busy = new Set(['starting', 'running', 'stopping', 'uncertain']);
+  const busy = new Set(['opening', 'starting', 'running', 'stopping', 'uncertain']);
 
   function snapshot() {
     if (!task) return null;
@@ -18,6 +18,20 @@ export function macApprovals(worker) {
     snapshot();
     if (task && (task.state === 'pending' || busy.has(task.state))) throw fail(409, 'A Mac task is already pending or running.');
     task = { id: crypto.randomUUID(), text: text.trim(), state: 'pending', expires: Date.now() + 60000 };
+    return snapshot();
+  }
+
+  async function launchApp(text, open) {
+    request(text);
+    task.state = 'opening';
+    try {
+      await open();
+      task.state = 'done';
+      task.detail = 'macOS accepted the app launch.';
+    } catch {
+      task.state = 'failed';
+      task.detail = 'macOS could not confirm the app launch.';
+    }
     return snapshot();
   }
 
@@ -79,5 +93,5 @@ export function macApprovals(worker) {
     return snapshot();
   }
 
-  return { request, snapshot, approve, cancel, status, stop };
+  return { request, launchApp, snapshot, approve, cancel, status, stop };
 }

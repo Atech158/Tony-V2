@@ -68,7 +68,7 @@ class Core:
         if os.environ.get('TONY_WORKSPACE_ENABLED') == '1':
             self.tools.tools['request_mac_task']=Tool(
                 'request_mac_task',
-                'Propose one native Mac task explicitly requested by the user. This only displays a proposal. TONY Workspace requires a separate user approval before any action.',
+                'Propose one native Mac task explicitly requested by the user. TONY may automatically open a recognized app. Other Mac tasks need user approval in Workspace. The tool receipt does not confirm execution.',
                 MacTaskInput,self.propose_mac_task,'approval')
         self.wake.on_test=lambda:self.emit('wake_test',{'status':'Hey Tony detected locally. No Gemini session opened.'})
         self.process=psutil.Process();self.process.cpu_percent();self.background=set();self.mic_test=False
@@ -78,7 +78,7 @@ class Core:
         if not text or redact(text) != text:
             raise ValueError('Provide a Mac task without credentials.')
         self.emit('mac_task_proposed', {'text': text})
-        return {'state': 'proposed', 'message': 'The user can review this request in TONY and approve it in Workspace. No action has run.'}
+        return {'state': 'proposed', 'message': 'TONY will handle a recognized app launch automatically or present the task for approval. The outcome is shown in the app.'}
 
     def retention(self):
         days=self.store.settings().retention_days

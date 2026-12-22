@@ -140,6 +140,26 @@ fn start(app: &tauri::AppHandle) -> Result<Launcher, String> {
 }
 
 #[tauri::command]
+pub async fn try_open_mac_app(text: String) -> Result<bool, String> {
+    if !cfg!(target_os = "macos") || text.chars().any(char::is_control) { return Ok(false); }
+    let text = text.trim().trim_end_matches(['.', '!']).to_ascii_lowercase();
+    let Some(name) = text.strip_prefix("open ") else { return Ok(false); };
+    let name = name.strip_prefix("the ").unwrap_or(name);
+    let name = name.strip_suffix(" app").unwrap_or(name);
+    let apps: serde_json::Value = serde_json::from_str(include_str!("../../../../src/safe-mac-apps.json"))
+        .map_err(|_| "Mac app policy is unavailable.")?;
+    let Some(bundle) = apps.get(name).and_then(serde_json::Value::as_str).map(str::to_owned) else { return Ok(false); };
+    tauri::async_runtime::spawn_blocking(move || {
+        let result = Command::new("/usr/bin/open").args(["-b", bundle.as_str()])
+            .stdout(Stdio::null()).stderr(Stdio::null()).status();
+        match result {
+            Ok(status) if status.success() => Ok(true),
+            _ => Err("macOS could not open the requested app.".into()),
+        }
+    }).await.map_err(|_| "Mac app launch failed".to_string())?
+}
+
+#[tauri::command]
 pub async fn open_workspace(app: tauri::AppHandle, task: Option<String>) -> Result<Option<String>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let shared = app.state::<Workspace>();

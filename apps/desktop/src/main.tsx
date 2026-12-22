@@ -23,7 +23,13 @@ function App(){
  useEffect(()=>telemetry.subscribe(batch=>{
    if(!isTauri())return;
    for(const event of batch.events){
-     if(event.kind==='mac_task_proposed'&&typeof event.data.text==='string')setMacProposal(event.data.text);
+     if(event.kind!=='mac_task_proposed'||typeof event.data.text!=='string')continue;
+     const text=event.data.text;
+     if(!navigator.onLine){setMacProposal(text);continue;}
+     void invoke<boolean>('try_open_mac_app',{text}).then(opened=>{
+       if(opened)t.patch({toast:'macOS accepted the app launch.'});
+       else setMacProposal(text);
+     }).catch(error=>t.setFailure(String(error)));
    }
  }),[]);
  async function openWorkspace(task:string|null=null){

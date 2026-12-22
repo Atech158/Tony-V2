@@ -59,11 +59,11 @@ export async function startVoice({ credentials, onState, onText, onMacRequest })
       inputAudioTranscription: {}, outputAudioTranscription: {},
       ...(macTools && { tools: [{ functionDeclarations: [{
         name: 'request_mac_task',
-        description: 'Request approval for a task in a native Mac app. Browser and Bot tasks belong in the OpenBot composer.',
+        description: 'Request a native Mac task. Recognized app launches can run immediately. Other tasks need approval. Browser and Bot tasks belong in the OpenBot composer.',
         parameters: { type: 'OBJECT', properties: { text: { type: 'STRING', description: 'One concise task explicitly requested by the user.' } }, required: ['text'] }
       }] }] }),
       systemInstruction: { parts: [{ text: macTools
-        ? 'You are Jarvis. Only request a Mac task when the user explicitly asks. The tool only creates an approval card. Report that approval is pending and never claim the action ran. Direct browser and Bot tasks to the OpenBot composer.'
+        ? 'You are Jarvis. Only request a Mac task when the user explicitly asks. The tool may open a recognized app directly or create an approval card. Report the returned state and never claim a pending action ran. Direct browser and Bot tasks to the OpenBot composer.'
         : 'You are Jarvis. For actions, direct the user to the task composer. Never claim to have executed an action.' }] }
     } });
     socket.onmessage = async event => {
@@ -87,7 +87,7 @@ export async function startVoice({ credentials, onState, onText, onMacRequest })
         }
         for (const call of message.toolCall?.functionCalls || []) {
           if (!macTools || call.name !== 'request_mac_task' || typeof call.id !== 'string' || requests.has(call.id)) continue;
-          // Gemini only gets a pending receipt. Approval is collected on the local page.
+          // Report the local result or the pending approval receipt to Gemini.
           if (requests.size >= 64) {
             send({ toolResponse: { functionResponses: [{ id: call.id, name: call.name, response: { state: 'unavailable' } }] } });
             continue;

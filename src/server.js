@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { openBotClient } from './openbot.js';
 import { projectFiles } from './files.js';
 import { skydiveClient } from './skydive.js';
+import { openMacApp, safeMacApp } from './safe-mac.js';
 import { macApprovals } from './mac-approvals.js';
 
 export async function startDashboard({ transport, openbotAvailable, macWorker } = {}) {
@@ -99,12 +100,14 @@ export async function startDashboard({ transport, openbotAvailable, macWorker } 
         });
       case '/api/mac/request':
         if (mac) {
-        if (macWorker) {
-          try { await macWorker.ready(); }
-          catch { throw error(503, 'Mac control is unavailable. Grant TONY permissions, then reopen Workspace.'); }
+          const app = process.platform === 'darwin' && safeMacApp(body.text);
+          if (app) return { task: await mac.launchApp(body.text, () => openMacApp(app)) };
+          if (macWorker) {
+            try { await macWorker.ready(); }
+            catch { throw error(503, 'Mac control is unavailable. Grant TONY permissions, then reopen Workspace.'); }
+          }
+          return { task: mac.request(body.text) };
         }
-        return { task: mac.request(body.text) };
-      }
         break;
       case '/api/mac/approve':
         if (mac) return { task: await mac.approve(body.id) };

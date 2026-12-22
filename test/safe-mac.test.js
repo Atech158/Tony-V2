@@ -40,3 +40,23 @@ test('a user-requested embedded task reaches the guarded worker without a blanke
   assert.deepEqual(seen, ['Type hello into the current draft']);
   await assert.rejects(mac.runRequestedTask('Type it again'), { status: 409 });
 });
+
+test('Chrome launches directly and compound Chrome tasks stay with the guarded worker', () => {
+  assert.equal(safeMacApp('Open Google Chrome'), 'com.google.Chrome');
+  assert.equal(safeMacApp('Open Chrome'), 'com.google.Chrome');
+  assert.equal(safeMacApp('Open Google Chrome and close all tabs'), null);
+});
+
+test('new tasks reconcile a finished worker even if Workspace never polled', async () => {
+  let nextId = 0;
+  const mac = macApprovals({
+    async start() { return { task_id: ++nextId }; },
+    async status(id) { return { task_id: id, state: 'done' }; }
+  });
+  await mac.runRequestedTask('Type the first line');
+  assert.equal((await mac.runRequestedTask('Type the second line')).state, 'running');
+  assert.equal(nextId, 2);
+  let opened = false;
+  assert.equal((await mac.launchApp('Open Chrome', async () => { opened = true; })).state, 'done');
+  assert.equal(opened, true);
+});

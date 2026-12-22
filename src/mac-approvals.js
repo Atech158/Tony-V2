@@ -16,17 +16,24 @@ export function macApprovals(worker) {
       throw fail(400, 'Enter a single Mac task of up to 1,200 characters.');
     }
     snapshot();
-    if (task && (task.state === 'pending' || busy.has(task.state))) throw fail(409, 'A Mac task is already pending or running.');
+    if (task?.state === 'uncertain') {
+      throw fail(409, 'The last Mac task could not be confirmed. Open Workspace and use Stop Mac worker before retrying.');
+    }
+    if (task && (task.state === 'pending' || busy.has(task.state))) {
+      throw fail(409, 'A Mac task is already pending or running. Open Workspace to check its status or stop it.');
+    }
     task = { id: crypto.randomUUID(), text: text.trim(), state: 'pending', expires: Date.now() + 60000 };
     return snapshot();
   }
 
   async function runRequestedTask(text) {
+    if (task?.state === 'running') await status();
     request(text);
     return approve(task.id);
   }
 
   async function launchApp(text, open) {
+    if (task?.state === 'running') await status();
     request(text);
     task.state = 'opening';
     try {

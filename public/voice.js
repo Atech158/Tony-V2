@@ -63,7 +63,7 @@ export async function startVoice({ credentials, onState, onText, onMacRequest })
         parameters: { type: 'OBJECT', properties: { text: { type: 'STRING', description: 'One concise task explicitly requested by the user.' } }, required: ['text'] }
       }] }] }),
       systemInstruction: { parts: [{ text: macTools
-        ? 'You are Jarvis. Only request a Mac task when the user explicitly asks. The tool may open a recognized app directly or create an approval card. Report the returned state and never claim a pending action ran. Direct browser and Bot tasks to the OpenBot composer.'
+        ? 'You are Jarvis. Only request a Mac task when the user explicitly asks. The tool may open a recognized app or Finder folder directly or create an approval card. Report the returned state and never claim a pending action ran. Direct browser and Bot tasks to the OpenBot composer.'
         : 'You are Jarvis. For actions, direct the user to the task composer. Never claim to have executed an action.' }] }
     } });
     socket.onmessage = async event => {

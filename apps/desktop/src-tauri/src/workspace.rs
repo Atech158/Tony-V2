@@ -143,15 +143,36 @@ fn start(app: &tauri::AppHandle) -> Result<Launcher, String> {
 pub async fn try_open_mac_app(text: String) -> Result<bool, String> {
     if !cfg!(target_os = "macos") || text.chars().any(char::is_control) { return Ok(false); }
     let text = text.trim().trim_end_matches(['.', '!']).to_ascii_lowercase();
-    let Some(name) = text.strip_prefix("open ") else { return Ok(false); };
+    let (verb, name) = match text.split_once(' ') {
+        Some(("open", name)) => ("open", name),
+        Some(("show", name)) => ("show", name),
+        _ => return Ok(false),
+    };
     let name = name.strip_prefix("the ").unwrap_or(name);
-    let name = name.strip_suffix(" app").unwrap_or(name);
+    let app_name = name.strip_suffix(" app").unwrap_or(name);
+    let folder_name = name.strip_suffix(" in finder").unwrap_or(name);
+    let folder_name = folder_name.strip_suffix(" folder").unwrap_or(folder_name);
     let apps: serde_json::Value = serde_json::from_str(include_str!("../../../../src/safe-mac-apps.json"))
         .map_err(|_| "Mac app policy is unavailable.")?;
-    let Some(bundle) = apps.get(name).and_then(serde_json::Value::as_str).map(str::to_owned) else { return Ok(false); };
+    let folders: serde_json::Value = serde_json::from_str(include_str!("../../../../src/safe-mac-folders.json"))
+        .map_err(|_| "Mac folder policy is unavailable.")?;
+    let direct_app = (verb == "open").then(|| apps.get(app_name).and_then(serde_json::Value::as_str)).flatten();
+    let (bundle, directory) = if let Some(bundle) = direct_app {
+        (bundle.to_owned(), None)
+    } else if let Some(folder) = folders.get(folder_name).and_then(serde_json::Value::as_str) {
+        let home = std::env::var_os("HOME").ok_or("Could not find the Mac home folder.")?;
+        ("com.apple.finder".to_owned(), Some(PathBuf::from(home).join(folder)))
+    } else {
+        return Ok(false);
+    };
     tauri::async_runtime::spawn_blocking(move || {
-        let result = Command::new("/usr/bin/open").args(["-b", bundle.as_str()])
-            .stdout(Stdio::null()).stderr(Stdio::null()).status();
+        let mut command = Command::new("/usr/bin/open");
+        command.args(["-b", bundle.as_str()]);
+        if let Some(path) = directory {
+            if !path.is_dir() { return Err("The Finder folder is unavailable.".into()); }
+            command.arg(path);
+        }
+        let result = command.stdout(Stdio::null()).stderr(Stdio::null()).status();
         match result {
             Ok(status) if status.success() => Ok(true),
             _ => Err("macOS could not open the requested app.".into()),

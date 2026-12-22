@@ -59,6 +59,6 @@ fn main(){
  .manage(updates::UpdateState::default())
  .manage(workspace::Workspace::default())
  .setup(|app|{let backend=start_backend(app)?;app.manage(backend);Ok(())})
- .invoke_handler(tauri::generate_handler![rpc,workspace::open_workspace,workspace::try_open_mac_app,workspace::workspace_set_intelligence,microphone_permission,updates::updates_config,updates::updates_set_feed,updates::updates_set_token,updates::updates_check,updates::updates_install])
+ .invoke_handler(tauri::generate_handler![rpc,skydive::reply_mac_confirmation,workspace::open_workspace,workspace::try_open_mac_app,workspace::workspace_set_intelligence,microphone_permission,updates::updates_config,updates::updates_set_feed,updates::updates_set_token,updates::updates_check,updates::updates_install])
  .run(tauri::generate_context!()).expect("TONY failed to launch");
 }

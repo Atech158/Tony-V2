@@ -39,7 +39,7 @@ class WakeWordEngine:
             required=['am/final.mdl','conf/model.conf','graph/HCLr.fst','graph/Gr.fst','graph/phones/word_boundary.int']
             if all((self.builtin_model/p).is_file() for p in required):
                 return {'configured':True,'code':'builtin_ready','engine':'vosk','message':'Built-in offline Hey Tony detection is ready. Run the microphone test, then say Hey Tony.'}
-            return {'configured':False,'code':'model_missing','message':'Hey Tony is not configured. Import a custom Hey Tony model bundle (manifest.json and three ONNX files). Manual activation remains available.'}
+            return {'configured':False,'code':'model_missing','message':'The built-in Hey Tony model is missing. Restart a source build with npm start to prepare it, or reinstall the packaged app. Manual activation remains available.'}
         try:
             manifest=json.loads(path.read_text())
             if not isinstance(manifest,dict) or manifest.get('phrase')!='Hey Tony':raise ValueError('The manifest must declare the phrase Hey Tony.')

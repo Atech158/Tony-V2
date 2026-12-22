@@ -35,10 +35,11 @@ if (!upstreamClient.stdout.includes(configAnchor) || !upstreamClient.stdout.incl
   throw new Error('Pinned Open Skydive confirmation hook changed.');
 }
 const client = upstreamClient.stdout
-  .replace(configAnchor, configAnchor + '\n    public var nativeConfirmation: ((ConfirmRequest) -> Bool)?')
+  .replace(configAnchor, configAnchor + '\n    public var nativeConfirmation: ((ConfirmRequest, @escaping (Bool) -> Void) -> Void)?')
   .replace(replyAnchor, `        if let confirm = config.nativeConfirmation {
-            let approved = confirm(r)
-            send(EventType.confirmReply, ConfirmReply(confirmID: r.confirm_id, approved: approved))
+            confirm(r) { [weak self] approved in
+                self?.send(EventType.confirmReply, ConfirmReply(confirmID: r.confirm_id, approved: approved))
+            }
             return
         }
 ` + replyAnchor);

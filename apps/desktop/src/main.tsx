@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { listen } from '@tauri-apps/api/event';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { createRoot } from 'react-dom/client';
 import '@fontsource/inter/400.css';import '@fontsource/inter/500.css';import '@fontsource/inter/600.css';
@@ -11,15 +12,37 @@ import { telemetry } from './services/api';
 import type {FormField} from './types/domain';
 import {TerminalPanel} from './components/TerminalPanel';
 
-function Form({form,onSave,onClose}:{form:{title:string;fields:FormField[]};onSave:(v:Record<string,string>)=>void;onClose:()=>void}){
+function Form({form,onSave,onClose,help}:{help?:string;form:{title:string;fields:FormField[]};onSave:(v:Record<string,string>)=>void;onClose:()=>void}){
  const [values,setValues]=useState(Object.fromEntries(form.fields.map(f=>[f.key,f.value])));
- return <div className="modal-shade" role="dialog" aria-modal="true" aria-label={form.title}><form className="record-form" onSubmit={e=>{e.preventDefault();onSave(values);}}><h2>{form.title}</h2>{form.fields.map((f,i)=><label key={f.key}>{f.label}{f.options?<select autoFocus={i===0} value={values[f.key]} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}>{f.options.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select>:<input autoFocus={i===0} required={i===0&&!f.optional} type={f.secret?'password':f.key.includes('date')?'date':'text'} autoComplete={f.secret?'new-password':undefined} value={values[f.key]} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/>}</label>)}<footer><button type="button" onClick={onClose}>CANCEL</button><button className="primary" type="submit">SAVE</button></footer></form></div>;
+ return <div className="modal-shade" role="dialog" aria-modal="true" aria-label={form.title}><form className="record-form" onSubmit={e=>{e.preventDefault();onSave(values);}}><h2>{form.title}</h2>{help&&<p>{help}</p>}{form.fields.map((f,i)=><label key={f.key}>{f.label}{f.options?<select autoFocus={i===0} value={values[f.key]} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}>{f.options.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select>:<input autoFocus={i===0} required={i===0&&!f.optional} type={f.secret?'password':f.key.includes('date')?'date':'text'} autoComplete={f.secret?'new-password':undefined} value={values[f.key]} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/>}</label>)}<footer><button type="button" onClick={onClose}>CANCEL</button><button className="primary" type="submit">SAVE</button></footer></form></div>;
 }
 function App(){
  const t=useTony();
  const [openingWorkspace,setOpeningWorkspace]=useState(false);
  const [workspaceSetup,setWorkspaceSetup]=useState(false);
  const [macProposal,setMacProposal]=useState<string|null>(null);
+ const [confirmation,setConfirmation]=useState<{id:string;summary:string;seconds:number}|null>(null);
+ const [replying,setReplying]=useState(false);
+ useEffect(()=>{
+   if(!isTauri())return;
+   let disposed=false;
+   const subscription=listen<{id:string;summary:string;seconds:number}>('mac-confirmation',({payload})=>{
+     if(disposed)return;
+     setConfirmation(current=>payload.seconds>0?payload:current?.id===payload.id?null:current);
+   });
+   return()=>{disposed=true;void subscription.then(unlisten=>unlisten()).catch(()=>{});};
+ },[]);
+ async function replyToMac(approved:boolean){
+   if(!confirmation)return;
+   const id=confirmation.id;
+   setReplying(true);
+   try{
+     const accepted=await invoke<boolean>('reply_mac_confirmation',{id,approved});
+     setConfirmation(current=>current?.id===id?null:current);
+     if(!accepted)t.patch({toast:'Mac approval expired.'});
+   }catch(error){t.setFailure(String(error));}
+   finally{setReplying(false);}
+ }
  useEffect(()=>telemetry.subscribe(batch=>{
    if(!isTauri())return;
    for(const event of batch.events){
@@ -59,12 +82,19 @@ function App(){
    <ApprovedView v={t.v}/>
    {isTauri()&&!t.stby&&!t.ui.onb&&<button className="tony-workspace-launch" onClick={()=>void openWorkspace()} disabled={openingWorkspace}>{openingWorkspace?'STARTING WORKSPACE…':'WORKSPACE'}</button>}
    {isTauri()&&!t.stby&&!t.ui.onb&&<button className="tony-workspace-launch tony-openbot-setup" onClick={()=>setWorkspaceSetup(true)} disabled={openingWorkspace}>OPENBOT SETUP</button>}
+   {confirmation&&<section className="mac-proposal mac-confirmation" role="dialog" aria-label="Sensitive Mac action">
+     <strong>Approve sensitive Mac action?</strong>
+     <p>{confirmation.summary}</p>
+     <button onClick={()=>void replyToMac(false)} disabled={replying}>DENY</button>
+     <button onClick={()=>void replyToMac(true)} disabled={replying}>APPROVE ONCE</button>
+   </section>}
    {macProposal&&!workspaceSetup&&<div className="mac-proposal" role="status">
      <div>Mac task proposed</div><p>{macProposal}</p>
      <button onClick={()=>setMacProposal(null)} disabled={openingWorkspace}>DISMISS</button>
-     <button onClick={()=>void openWorkspace(macProposal)} disabled={openingWorkspace}>{openingWorkspace?'OPENING…':'RETRY IN WORKSPACE'}</button>
+     <button onClick={()=>void openWorkspace(macProposal,true)} disabled={openingWorkspace}>{openingWorkspace?'OPENING…':'RETRY MAC TASK'}</button>
    </div>}
    {workspaceSetup&&<Form
+     help="The OpenBot runtime requires an Intelligence project key for bots, browser tasks, web research, and routines. You can use Mac control without configuring OpenBot."
      form={{title:'OPTIONAL OPENBOT SETUP',fields:[{key:'key',label:'CopilotKit Intelligence project key',value:'',secret:true}]}}
      onClose={()=>setWorkspaceSetup(false)}
      onSave={values=>void invoke('workspace_set_intelligence',{key:values.key}).then(()=>{

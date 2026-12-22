@@ -197,7 +197,8 @@ pub async fn open_workspace(app: tauri::AppHandle, task: Option<String>, quiet: 
         if !runtime.native_started {
             if let Some((library, socket)) = runtime.native.clone() {
                 let (send, receive) = std::sync::mpsc::channel();
-                app.run_on_main_thread(move || { let _ = send.send(crate::skydive::start(&library, &socket)); })
+                let handle = app.clone();
+                app.run_on_main_thread(move || { let _ = send.send(crate::skydive::start(handle, &library, &socket)); })
                     .map_err(|e| e.to_string())?;
                 match receive.recv_timeout(Duration::from_secs(60)).map_err(|_| "Mac permissions check timed out.")? {
                     Ok(()) => runtime.native_started = true,
@@ -205,6 +206,7 @@ pub async fn open_workspace(app: tauri::AppHandle, task: Option<String>, quiet: 
                 }
             }
         }
+        if quiet.unwrap_or(false) && permission.is_some() { return Ok(permission); }
         if let Some(text) = task.filter(|_| permission.is_none()) {
             let url = runtime.origin.join("/api/mac/request").map_err(|e| e.to_string())?;
             let client = reqwest::Client::builder().timeout(Duration::from_secs(15))

@@ -1,6 +1,6 @@
 # TONY V2
 
-TONY V2 brings the original [TONY desktop interface](https://github.com/Atech158/TONY), including its voice-driven core and waveform, into the macOS app with Bots, browser tasks, routines, file history, and Mac computer use. Open **Workspace** from the TONY window to use those tools. Opening a recognized Mac app or showing Desktop, Documents, or Downloads in Finder runs immediately. Explicitly requested Mac tasks start directly. Open Skydive prompts in TONY for steps it flags as sensitive, such as sending, payments or deletion. Read-only terminal commands run directly inside the existing sandbox.
+TONY V2 brings the original [TONY desktop interface](https://github.com/Atech158/TONY), including its voice-driven core and waveform, into the macOS app with Bots, browser tasks, routines, file history, and Mac computer use. Open **Workspace** from the TONY window to use those tools. Opening a recognized Mac app or showing Desktop, Documents, or Downloads in Finder runs immediately. Explicitly requested Mac tasks start directly. TONY shows a corner approval card in its main window for steps Open Skydive flags as sensitive, such as sending, payments or deletion. Read-only terminal commands run directly inside the existing sandbox.
 
 ## First launch
 
@@ -26,7 +26,7 @@ npm start
 
 If `.venv` was created with another Python version, move it aside before running these commands. Check with `.venv/bin/python --version`.
 
-`npm start` builds the embedded Mac engine on the first launch. `npm run dev` starts the original frontend with its Python backend for browser-based UI development. `npm run workspace:dev` runs the Workspace preview independently. For optional developer settings, copy `.env.example` to `.env`. Set `JARVIS_PROJECT_ROOT` only if you want Workspace file editing and undo against that specific folder. Journals contain before-and-after file contents.
+`npm start` prepares the built-in offline Hey Tony model and builds the embedded Mac engine on the first launch. `npm run dev` starts the original frontend with its Python backend for browser-based UI development. `npm run workspace:dev` runs the Workspace preview independently. For optional developer settings, copy `.env.example` to `.env`. Set `JARVIS_PROJECT_ROOT` only if you want Workspace file editing and undo against that specific folder. Journals contain before-and-after file contents.
 
 ## Signed releases
 

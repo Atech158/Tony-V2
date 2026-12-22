@@ -36,3 +36,5 @@
 .mac-proposal button { margin-right:8px; padding:6px 10px; color:inherit; background:#0e1d2b; border:1px solid #254458; cursor:pointer; }
 
 .tony-openbot-setup { right: 120px; }
+
+.mac-confirmation { z-index: 200; }

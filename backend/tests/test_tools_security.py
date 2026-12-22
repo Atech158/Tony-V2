@@ -68,3 +68,15 @@ def test_mac_tool_only_proposes_a_task(tmp_path, monkeypatch):
     assert core.events[-1]['data'] == {'text': 'Open Calculator'}
     assert not core.tools.execute('request_mac_task', {'text': '  '})['ok']
     assert not core.tools.execute('request_mac_task', {'text': 'Open\nCalculator'})['ok']
+
+
+def test_workspace_capabilities_distinguish_mac_tasks_and_openbot_setup(tmp_path, monkeypatch):
+    from tony.core import Core
+
+    monkeypatch.setenv('TONY_WORKSPACE_ENABLED', '1')
+    core = Core(tmp_path)
+    monkeypatch.setattr(core.credentials, 'configured', lambda name: False)
+    capabilities = core.tools.execute('get_workspace_capabilities', {})['data']
+    assert capabilities['mac_control']['entry'] == 'request_mac_task'
+    assert capabilities['openbot']['setup'] == 'intelligence_key_required'
+    assert 'create and manage bots' in capabilities['openbot']['features']

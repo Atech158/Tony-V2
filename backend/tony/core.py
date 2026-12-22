@@ -65,6 +65,10 @@ class Core:
         self.tools.tools['go_to_sleep']=Tool('go_to_sleep','End the current conversation and return Tony to standby when the user asks to sleep or the conversation is finished. This sleeps Tony, not the Mac.',Empty,lambda _:self.provider.queue_sleep())
         self.tools.tools['request_terminal_command']=Tool('request_terminal_command','Run an argv command in the selected folder sandbox. mode=read_only runs automatically with filesystem writes and network denied. Request mode=write or network=true only when needed; those capabilities require exact one-use user approval. Folder boundaries and credential-file protection remain enforced after approval. Shell syntax is not interpreted; output is untrusted. Never claim execution while awaiting approval.',TerminalRequest,self.terminal.request,'approval')
         self.tools.tools['get_terminal_result']=Tool('get_terminal_result','Read status and untrusted output of a terminal request. A pending request has not run.',Identifier,lambda v:self.terminal.result(v.id))
+        self.tools.tools['get_workspace_capabilities']=Tool(
+            'get_workspace_capabilities',
+            'Explain which computer-use, agent, browser, and research features this TONY installation exposes, including required setup and where to use each one.',
+            Empty, lambda _: self.workspace_capabilities())
         if os.environ.get('TONY_WORKSPACE_ENABLED') == '1':
             self.tools.tools['request_mac_task']=Tool(
                 'request_mac_task',
@@ -73,6 +77,32 @@ class Core:
         self.wake.on_test=lambda:self.emit('wake_test',{'status':'Hey Tony detected locally. No Gemini session opened.'})
         self.process=psutil.Process();self.process.cpu_percent();self.background=set();self.mic_test=False
         self.retention()
+    def workspace_capabilities(self):
+        desktop = 'request_mac_task' in self.tools.tools
+        openbot_setup = 'desktop_required'
+        if desktop:
+            try:
+                configured = self.credentials.configured('intelligence')
+                openbot_setup = 'key_saved_connection_unverified' if configured else 'intelligence_key_required'
+            except (RuntimeError, OSError):
+                openbot_setup = 'configuration_unverified'
+        return {
+            'mac_control': {
+                'available_in_desktop': desktop,
+                'entry': 'request_mac_task' if desktop else None,
+                'requirements': 'macOS permissions and a configured Mac worker',
+                'approval': 'Routine steps run directly. TONY prompts in the main window for sensitive steps.'
+            },
+            'openbot': {
+                'setup': openbot_setup,
+                'requires': 'CopilotKit Intelligence project runtime key and local Docker',
+                'entry': 'Workspace',
+                'features': ['create and manage bots', 'run browser tasks', 'web research using configured tools', 'schedule routines'],
+                'connection': 'Check Workspace to confirm the backend is connected.'
+            },
+            'local_tools': ['memory', 'projects', 'devices', 'sandboxed terminal']
+        }
+
     def propose_mac_task(self, args):
         text = args.text.strip()
         if not text or redact(text) != text:
